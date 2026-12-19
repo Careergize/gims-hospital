@@ -1,9 +1,9 @@
 import { randomBytes, createHash, timingSafeEqual, scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { trustedOriginsFor } from './trusted-origins.mjs';
 
-const trustedOrigins = new Set(JSON.parse(readFileSync(new URL('./origins.json', import.meta.url),'utf8')));
+const trustedOrigins = trustedOriginsFor();
 import { getDb } from './db.mjs';
 import { PublicError } from './validation.mjs';
 

@@ -67,6 +67,16 @@ Compose constructs its private database URL from `MYSQL_*` settings. The app rec
 
 For a container service with its own managed database, build the Dockerfile, inject the protected runtime variables and run `npm run migrate` against the target database before starting the application. The Dockerfile by itself does not perform migration.
 
+## Vercel deployment
+
+Import this repository into Vercel using the Vite preset, Node.js 22, build command `npm run build`, and output directory `dist`. The included `vercel.json` serves the built website and routes APIs, health checks, and legacy redirects to `api/index.mjs`. Keep the root directory at the repository root. `.vercelignore` excludes local credentials and the development database.
+
+The public website can deploy before backend configuration. A fully working deployment requires a hosted MySQL 8 database reachable from Vercel and authenticated SMTP. The project-local database on port 3307 cannot be used from Vercel. Configure `DATABASE_URL`, verified database TLS settings, `GIMS_ADMIN_EMAIL`, `GIMS_ADMIN_PASSWORD`, `GIMS_RATE_LIMIT_SECRET`, and all `GIMS_SMTP_*` settings in the project's protected environment variables. Use dedicated deployment credentials; do not upload the local `.env`. Initialize the hosted database with `npm run migrate` using that database's environment, then redeploy. Without these settings, `/health` returns 503 and enquiries/staff functions are unavailable.
+
+The exact deployment and production hostnames from Vercel's system environment variables are trusted automatically. Additional custom domains must be added explicitly to `server/origins.json`. No wildcard Vercel origins are accepted.
+
+Vercel's default function request/response limit is 4.5 MB, below this application's largest supported CVs and prescriptions. Before enabling real applications or diagnostic uploads, arrange a compatible larger-body configuration or host the backend on a Node.js service supporting the documented 12 MiB multipart bodies. Confirm both uploads and private document downloads. Do not treat a successful page deployment as full backend verification. See https://vercel.com/docs/functions/limitations for current plan requirements.
+
 ## Images and public pages
 
 All eight `/manus-storage/...` image paths are real local files under `public/manus-storage/`, copied into `dist/manus-storage/` during build. The directory name is retained for compatibility; it does not call a Manus storage API. `PUBLIC-ASSETS.json` lists the packaged files and their SHA-256 checksums. Do not omit these directories when uploading the build.

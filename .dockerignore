@@ -1,4 +1,6 @@
 .git
+.local
+.vercel
 node_modules
 .env
 .env.*
