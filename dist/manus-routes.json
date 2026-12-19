@@ -1,0 +1,20 @@
+{
+  "routes": [
+    { "path": "/", "title": "GIMS Hospital | Home" },
+    { "path": "/about", "title": "About GIMS Hospital" },
+    { "path": "/departments", "title": "Our Departments" },
+    { "path": "/diagnostics", "title": "Advanced Diagnostics" },
+    { "path": "/insurance", "title": "Insurance Desk | GIMS Hospital" },
+    { "path": "/facility", "title": "Our Facility" },
+    { "path": "/news", "title": "GIMS Hospital News" },
+    { "path": "/careers", "title": "Careers at GIMS Hospital" },
+    { "path": "/careers.php", "title": "Careers at GIMS Hospital" },
+    { "path": "/contact", "title": "Contact GIMS Hospital" },
+    { "path": "/enquiry/doctor", "title": "Doctor Appointment Enquiry" },
+    { "path": "/enquiry/labs", "title": "Labs Appointment Enquiry" },
+    { "path": "/enquiry/scan", "title": "Scan Appointment Enquiry" },
+    { "path": "/admin", "title": "GIMS Admin Workspace" },
+    { "path": "/admin/careers", "title": "GIMS Careers Management" },
+    { "path": "/admin/careers.php", "title": "GIMS Careers Management" }
+  ]
+}

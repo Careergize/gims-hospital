@@ -1,0 +1,50 @@
+[
+  {
+    "path": "/manus-storage/gims-logo_d8429eb3.png",
+    "source_url": "https://www.gimshealth.org/manus-storage/gims-logo_d8429eb3.png",
+    "bytes": 70669,
+    "sha256": "fc3aa84164e9bcfbf31ef5722d84c038fc7baed29971a99f9afe07a41d6bdc77"
+  },
+  {
+    "path": "/manus-storage/public/gims-anuroop-portrait-240_b324a4e3.webp",
+    "source_url": "https://www.gimshealth.org/manus-storage/public/gims-anuroop-portrait-240_b324a4e3.webp",
+    "bytes": 17656,
+    "sha256": "a9d8b74bc77a38c84c79b1f854b486a55d2cd81bf8504ace82bfe7e3b55b0ba0"
+  },
+  {
+    "path": "/manus-storage/public/gims-anuroop-portrait-480_ceb5c85d.webp",
+    "source_url": "https://www.gimshealth.org/manus-storage/public/gims-anuroop-portrait-480_ceb5c85d.webp",
+    "bytes": 68916,
+    "sha256": "57b699b2aba356649c7d5b3bf5a9962db694b1d67e50de5baddb1b96b8bb2c96"
+  },
+  {
+    "path": "/manus-storage/public/gims-brenda-portrait-240_0532e4d6.webp",
+    "source_url": "https://www.gimshealth.org/manus-storage/public/gims-brenda-portrait-240_0532e4d6.webp",
+    "bytes": 14628,
+    "sha256": "a9ed7555bee6ed24306e29b4fcfb03225c2f1b6b476d2afca63ad25d1f192d53"
+  },
+  {
+    "path": "/manus-storage/public/gims-brenda-portrait-480_bf8e51b5.webp",
+    "source_url": "https://www.gimshealth.org/manus-storage/public/gims-brenda-portrait-480_bf8e51b5.webp",
+    "bytes": 47644,
+    "sha256": "5e2e4a920a42e022af8e53302350d4324b112a11fe08c6c62804a838702d9f04"
+  },
+  {
+    "path": "/manus-storage/public/gims-hospital-exterior-1024_629d210b.webp",
+    "source_url": "https://www.gimshealth.org/manus-storage/public/gims-hospital-exterior-1024_629d210b.webp",
+    "bytes": 137832,
+    "sha256": "b49088c6375841c7f8623a5a9240d1e5a0332ea2cc1a92f867e2d6fbebe4f08c"
+  },
+  {
+    "path": "/manus-storage/public/gims-hospital-exterior-1680_f582e3e0.webp",
+    "source_url": "https://www.gimshealth.org/manus-storage/public/gims-hospital-exterior-1680_f582e3e0.webp",
+    "bytes": 309086,
+    "sha256": "ac5c2d22a078e40ea6d7dbac7aff930de8002c13cfeda3b8675b09f791e2e490"
+  },
+  {
+    "path": "/manus-storage/public/gims-hospital-exterior-640_b8b72eb1.webp",
+    "source_url": "https://www.gimshealth.org/manus-storage/public/gims-hospital-exterior-640_b8b72eb1.webp",
+    "bytes": 61500,
+    "sha256": "a11b698b89b18ab50b36524d22a12684f603e79744d4f28eb41e5cf2d197c9b2"
+  }
+]

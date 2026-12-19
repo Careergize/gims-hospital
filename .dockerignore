@@ -1,0 +1,11 @@
+.git
+node_modules
+.env
+.env.*
+!.env.example
+*.zip
+*.log
+*.sql
+PUBLIC-ASSETS.json
+EXPORT-VERIFICATION.txt
+tests

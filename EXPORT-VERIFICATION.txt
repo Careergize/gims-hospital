@@ -1,0 +1,33 @@
+GIMS HOSPITAL — EXTERNAL-HOSTING PACKAGE VERIFICATION
+Prepared: 19 December 2026
+Saved website source commit: 14c1738bd6ed28c808182d1222b5e0edc7999abd
+Runtime used for checks: v22.23.4
+
+PASS: npm ci completed against the included lockfile.
+PASS: all 74 included offline regression tests passed.
+PASS: production Vite build completed.
+PASS: relevant server modules passed node --check.
+PASS: six-table fresh schema and eight local public images are included.
+PASS: Production Node server served the built root page: HTTP 200.
+PASS: Production route manifest served HTTP 200 JSON and includes Insurance Desk.
+PASS: All 8 packaged public images served HTTP 200 with the expected image type and checksum.
+PASS: Production JavaScript and CSS assets served HTTP 200.
+PASS: Unauthenticated staff metadata is fail-closed and protected jobs API returns HTTP 401.
+PASS: Private configuration and server-source paths are not publicly served.
+PASS: Careers compatibility entry redirects correctly.
+PASS: With all DB/SMTP/admin credentials intentionally absent, health fails closed with HTTP 503.
+
+No production DB access, schema migration, applicant/patient records or SMTP calls were used for these checks.
+External database initialization, new-host deployment, live DNS, staff login with real credentials and mailbox delivery were not performed.
+Dockerfile and Compose configuration were prepared, not executed.
+The original Manus-hosted website and dashboard settings were left unchanged.
+No live passwords, .env file, database dumps, private documents, installed node_modules or Git history are included.
+
+EXPORT-ONLY ADAPTATIONS
+- Bundled public hospital/logo/leadership images at their existing local paths.
+- Restricted origins to the hospital domains and explicit localhost checks.
+- Renamed the rate-limit hash salt to GIMS_RATE_LIMIT_SECRET in all three callers.
+- Added optional verified MySQL TLS configuration.
+- Added Node .env-file support to start/migration/development scripts.
+- Included only offline-safe tests; added six portability regressions.
+- Added fresh schema, placeholder configuration and provider deployment instructions.

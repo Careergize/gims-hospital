@@ -1,0 +1,401 @@
+/* Real hospital photography: isolated to the homepage, after home.css. */
+.home-page .hero {
+  padding: clamp(46px, 5.5vw, 76px) 0 38px;
+}
+
+.home-page .hero-grid {
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: clamp(32px, 4vw, 62px);
+}
+
+.home-page .hero h1.hero-tagline {
+  font-size: clamp(44px, 5.1vw, 72px);
+  line-height: 1.02;
+}
+
+.home-page .hero-copy > .eyebrow,
+.home-page .hero-tagline,
+.home-page .hero-lede,
+.home-page .hero-actions,
+.home-page .hero-whatsapp {
+  animation: hospital-arrive .8s cubic-bezier(.22, .75, .25, 1) both;
+}
+
+.home-page .hero-tagline { animation-delay: .06s; }
+.home-page .hero-lede { animation-delay: .13s; }
+.home-page .hero-actions { animation-delay: .2s; }
+.home-page .hero-whatsapp { animation-delay: .26s; }
+
+.home-page .hospital-photo {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 18px 0 0;
+  isolation: isolate;
+  animation: hospital-arrive 1s cubic-bezier(.22, .75, .25, 1) .16s both;
+}
+
+.home-page .hospital-photo-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 0 6px;
+}
+
+.home-page .hospital-photo-topline .eyebrow {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: .14em;
+}
+
+.home-page .photo-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 8px 11px;
+  border: 1px solid #cce8de;
+  border-radius: 100px;
+  background: #f0faf5;
+  color: #17684d;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.home-page .photo-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #229c72;
+  box-shadow: 0 0 0 4px rgba(34, 156, 114, .09);
+  animation: hospital-status-glow 4.8s ease-in-out infinite;
+}
+
+.home-page .hospital-photo-frame {
+  position: relative;
+  padding: 8px;
+  border: 1px solid #d9e9f1;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 24px 52px -16px rgba(8, 73, 116, .25);
+  animation: hospital-photo-float 9s ease-in-out infinite;
+}
+
+.home-page .hospital-photo-frame::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 14px -10px -12px 15px;
+  border: 1px solid #c9e7f2;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #e2f4fa, #f4fbfd);
+  transform: rotate(1.5deg);
+  pointer-events: none;
+}
+
+.home-page .hospital-photo-frame picture {
+  display: block;
+  overflow: hidden;
+  border-radius: 17px;
+  background: #eaf7fb;
+}
+
+.home-page .hospital-photo-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.home-page .hospital-photo:hover .hospital-photo-frame,
+.home-page .hospital-photo:focus-within .hospital-photo-frame {
+  animation-play-state: paused;
+}
+
+.home-page .hospital-photo figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 25px;
+  padding: 0 8px;
+}
+
+.home-page .hospital-photo figcaption strong,
+.home-page .hospital-photo figcaption span {
+  display: block;
+}
+
+.home-page .hospital-photo figcaption strong {
+  color: var(--home-ink);
+  font-family: var(--serif);
+  font-size: clamp(19px, 1.9vw, 25px);
+  font-weight: 500;
+  letter-spacing: -.02em;
+}
+
+.home-page .hospital-photo figcaption span {
+  margin-top: 6px;
+  color: var(--home-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.home-page .hospital-photo figcaption a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  min-height: 42px;
+  color: var(--home-deep);
+  font-size: 11px;
+  font-weight: 700;
+  border-bottom: 1px solid #c7dfea;
+}
+
+.home-page .hospital-photo figcaption a span {
+  margin: 0;
+  color: inherit;
+  transition: transform .22s ease;
+}
+
+.home-page .hospital-photo figcaption a:hover span,
+.home-page .hospital-photo figcaption a:focus-visible span {
+  transform: translateX(3px);
+}
+
+.home-page .hospital-photo figcaption a:focus-visible {
+  outline: 3px solid rgba(0, 136, 204, .25);
+  outline-offset: 5px;
+}
+
+.home-page .hero-lower-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, .28fr);
+  align-items: center;
+  gap: 30px;
+  margin-top: 40px;
+}
+
+.home-page .hero-lower-row .hero-quick-links {
+  margin-top: 0;
+}
+
+.home-page .hero-lower-row .hero-footnote {
+  margin-top: 0;
+  padding-left: 20px;
+  border-left: 1px solid #d9e7ee;
+  line-height: 1.6;
+}
+
+.home-page .home-care-section.section {
+  padding: 0 0 clamp(42px, 4.5vw, 66px);
+  background: linear-gradient(#f8fcfe, #fff);
+}
+
+.home-page .home-care-section::before {
+  display: none;
+}
+
+.home-page .home-care-section .care-selector {
+  display: grid;
+  grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+  gap: clamp(30px, 4vw, 54px);
+  min-height: 0;
+  padding: clamp(27px, 3.5vw, 42px);
+  border-radius: 18px;
+  transform: none;
+}
+
+.home-page .care-selector-heading,
+.home-page .care-selector-interaction {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.home-page .home-care-section .hero-panel-top {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.home-page .home-care-section .selector-brand {
+  margin: 23px 0 18px;
+}
+
+.home-page .home-care-section .hero-panel h2 {
+  font-size: clamp(32px, 3.2vw, 44px);
+  line-height: 1.04;
+}
+
+.home-page .home-care-section .selector-intro {
+  margin-bottom: 0;
+}
+
+.home-page .home-care-section .care-choice {
+  border-radius: 8px;
+}
+
+.home-page .home-care-section .care-choice p {
+  max-width: 590px;
+}
+
+.home-page .home-care-section .service-tab {
+  min-height: 42px;
+  padding: 10px 15px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.home-page .home-care-section .choice-action {
+  min-height: 42px;
+  padding: 10px 15px;
+  border-radius: 6px;
+}
+
+.home-page .home-care-section .hero-panel-bottom {
+  margin-top: 20px;
+}
+
+@keyframes hospital-arrive {
+  from { opacity: 0; transform: translate3d(0, 20px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes hospital-photo-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -5px, 0); }
+}
+
+@keyframes hospital-status-glow {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(34, 156, 114, .09); }
+  50% { box-shadow: 0 0 0 6px rgba(34, 156, 114, .04); }
+}
+
+@media (max-width: 900px) {
+  .home-page .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .home-page .hospital-photo {
+    width: 100%;
+    max-width: 740px;
+    margin: 0 auto;
+    padding-top: 0;
+  }
+
+  .home-page .hero-lower-row {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    margin-top: 34px;
+  }
+
+  .home-page .hero-lower-row .hero-footnote {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .home-page .home-care-section .care-selector {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .home-page .hero {
+    padding: 37px 0 30px;
+  }
+
+  .home-page .hero h1.hero-tagline {
+    font-size: clamp(32px, 9.8vw, 58px);
+  }
+
+  .home-page .hero-copy {
+    padding-left: 16px;
+  }
+
+  .home-page .hero-lede {
+    margin-bottom: 23px;
+  }
+
+  .home-page .hospital-photo-topline {
+    margin-bottom: 15px;
+    padding: 0 2px;
+  }
+
+  .home-page .hospital-photo-topline .eyebrow {
+    font-size: 8px;
+    letter-spacing: .1em;
+  }
+
+  .home-page .photo-open {
+    font-size: 9px;
+    padding: 7px 9px;
+  }
+
+  .home-page .hospital-photo-frame {
+    padding: 5px;
+    border-radius: 17px;
+  }
+
+  .home-page .hospital-photo-frame picture {
+    border-radius: 12px;
+  }
+
+  .home-page .hospital-photo-frame::before {
+    inset: 10px -5px -8px 10px;
+    border-radius: 17px;
+  }
+
+  .home-page .hospital-photo figcaption {
+    display: block;
+    margin-top: 20px;
+    padding: 0 3px;
+  }
+
+  .home-page .hospital-photo figcaption a {
+    margin-top: 8px;
+  }
+
+  .home-page .hero-lower-row .hero-quick-links {
+    grid-template-columns: 1fr;
+  }
+
+  .home-page .home-care-section .care-selector {
+    padding: 24px 20px;
+    border-radius: 14px;
+  }
+
+  .home-page .home-care-section .service-tabs {
+    gap: 6px;
+  }
+
+  .home-page .home-care-section .service-tab {
+    flex: 1 1 auto;
+    padding: 10px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page .hero-copy > .eyebrow,
+  .home-page .hero-tagline,
+  .home-page .hero-lede,
+  .home-page .hero-actions,
+  .home-page .hero-whatsapp,
+  .home-page .hospital-photo,
+  .home-page .hospital-photo-frame,
+  .home-page .photo-live-dot {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .home-page .hospital-photo figcaption a span {
+    transition: none;
+    transform: none;
+  }
+}
