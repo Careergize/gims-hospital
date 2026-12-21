@@ -1,0 +1,60 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "title": "GIMS Hospital | 24/7 Healthcare in Monrovia, Liberia"
+    },
+    {
+      "path": "/about",
+      "title": "About GIMS Hospital | Patient-First Care in Monrovia"
+    },
+    {
+      "path": "/departments",
+      "title": "Medical Departments in Monrovia | GIMS Hospital"
+    },
+    {
+      "path": "/diagnostics",
+      "title": "Laboratory Tests & Imaging in Monrovia | GIMS Hospital"
+    },
+    {
+      "path": "/insurance",
+      "title": "Insurance Desk | GIMS Hospital"
+    },
+    {
+      "path": "/facility",
+      "title": "Hospital Facilities & Emergency Care | GIMS Hospital"
+    },
+    {
+      "path": "/news",
+      "title": "Hospital News & Community Updates | GIMS Hospital"
+    },
+    {
+      "path": "/careers",
+      "title": "Healthcare Careers in Monrovia | GIMS Hospital"
+    },
+    {
+      "path": "/contact",
+      "title": "Contact GIMS Hospital | Congo Town, Monrovia, Liberia"
+    },
+    {
+      "path": "/enquiry/doctor",
+      "title": "Doctor Appointment Enquiry in Monrovia | GIMS Hospital"
+    },
+    {
+      "path": "/enquiry/labs",
+      "title": "Laboratory Test Enquiry in Monrovia | GIMS Hospital"
+    },
+    {
+      "path": "/enquiry/scan",
+      "title": "Ultrasound & Scan Enquiry in Monrovia | GIMS Hospital"
+    },
+    {
+      "path": "/admin",
+      "title": "GIMS Staff Sign-In"
+    },
+    {
+      "path": "/admin/careers",
+      "title": "GIMS Careers Management"
+    }
+  ]
+}

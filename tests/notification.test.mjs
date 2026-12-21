@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { departments } from '../shared/departments.mjs';
+import { pageMetadata, renderHead } from '../shared/seo.mjs';
 
 /**
  * Synthetic notification regression checks against actual source functions.
@@ -11,9 +12,9 @@ import { departments } from '../shared/departments.mjs';
  */
 const sourcePath = fileURLToPath(new URL('../src/main.js', import.meta.url));
 const rawSource = readFileSync(sourcePath, 'utf8');
-const startup = /window\.addEventListener\(['"]hashchange['"],\s*render\);\s*render\(\);\s*$/;
+const startup = /\/\/ Browser-only startup:[\s\S]*$/;
 assert.match(rawSource, startup, 'Adjust only the harness bootstrap matcher if source startup changes.');
-const mainSource = rawSource.replace(/^import[^\n]*\n/gm, '').replace(startup, '');
+const mainSource = rawSource.replace(/^import[^\n]*\n/gm, '').replace(/^export[^\n]*\n/gm, '').replace(startup, '');
 
 class SyntheticFormData {
   constructor(form) { this.data = new Map(Object.entries(form?.values || {})); }
@@ -59,7 +60,7 @@ function harness(form = null, fetchImpl = null) {
       getItem: key => { storageReads.push(key); return storage.get(key) ?? null; },
       setItem: (key, value) => storage.set(key, value)
     },
-    departments,
+    departments, pageMetadata, renderHead,
     FormData: SyntheticFormData, File: SyntheticFile, Element: class {},
     Headers, AbortController, URLSearchParams, Intl, console,
     crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++uuidCalls).padStart(12, '0')}` },

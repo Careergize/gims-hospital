@@ -5,14 +5,22 @@
   "type": "module",
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch server.mjs --dev",
-    "build": "vite build",
+    "build": "node scripts/build-seo.mjs && vite build && vite build --ssr src/entry-server.js --outDir dist-ssr",
+    "build:vercel": "node scripts/clean-vercel.mjs && npm run build && node scripts/prepare-vercel.mjs",
+    "test:release": "node scripts/smoke-release.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "start": "node --env-file-if-exists=.env server.mjs",
     "migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "check:database": "node --env-file-if-exists=.env scripts/check-database.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:careers": "node --test tests/careers.test.mjs",
+    "test:seo": "node --test tests/seo.test.mjs tests/seo-rendering.test.mjs tests/seo-aliases.test.mjs tests/about-people.test.mjs tests/home-photo.test.mjs tests/insurance.test.mjs tests/notification.test.mjs tests/contact-notification.test.mjs"
   },
   "devDependencies": {
     "vite": "5.4.14"
+  },
+  "engines": {
+    "node": "22.x"
   },
   "packageManager": "npm@10.9.9",
   "dependencies": {
@@ -23,8 +31,5 @@
     "nodemailer": "10.5.0",
     "pdf-lib": "1.17.1",
     "yauzl": "3.4.0"
-  },
-  "engines": {
-    "node": ">=22.9.0 <23"
   }
 }

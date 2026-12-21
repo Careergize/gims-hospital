@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import app from '../api/index.mjs';
+import app from '../app.mjs';
 import { trustedOriginsFor } from '../server/trusted-origins.mjs';
 
 test('Vercel origins are exact deployment hosts and require Vercel environment', () => {
@@ -30,8 +30,8 @@ test('serverless entry serves API routes with JSON errors and legacy redirects',
     assert.equal(unknown.status, 404);
     assert.match(unknown.headers.get('content-type'), /application\/json/);
     const legacy = await fetch(`${base}/careers.php`, { redirect: 'manual' });
-    assert.equal(legacy.status, 302);
-    assert.equal(legacy.headers.get('location'), '/#/careers');
+    assert.equal(legacy.status, 301);
+    assert.equal(legacy.headers.get('location'), '/careers');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }

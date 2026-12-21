@@ -8,13 +8,14 @@ import { departments } from '../shared/departments.mjs';
 import { CONTACT_PRIMARY_EMAIL, CONTACT_COPY_EMAIL, contactServices } from '../shared/contact.mjs';
 import { approvedInsuranceProviders } from '../shared/insurance.mjs';
 import { insuranceDeskPage } from '../src/insurance.js';
+import { pageMetadata, renderHead } from '../shared/seo.mjs';
 
 /** Offline contracts against actual source; no browser, image decoding, API, SMTP or DB access. */
 const sourcePath = fileURLToPath(new URL('../src/main.js', import.meta.url));
 const rawSource = readFileSync(sourcePath, 'utf8');
-const startup = /window\.addEventListener\(['"]hashchange['"],\s*render\);\s*render\(\);\s*$/;
+const startup = /\/\/ Browser-only startup:[\s\S]*$/;
 assert.match(rawSource, startup, 'Adjust only the harness bootstrap matcher if source startup changes.');
-const mainSource = rawSource.replace(/^import[^\n]*\n/gm, '').replace(startup, '');
+const mainSource = rawSource.replace(/^import[^\n]*\n/gm, '').replace(/^export[^\n]*\n/gm, '').replace(startup, '');
 const css = postcss.parse(['home.css', 'home-photo.css'].map(name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8')).join('\n'));
 const types = ['doctor', 'labs', 'scan'];
 const revealSelector = '.section > .container, .location-banner > .container';
@@ -122,7 +123,7 @@ function harness({ reducedMotion = false, observerSupport = true } = {}) {
     document: { body, querySelector: selector => selector === '#app' ? app : app.querySelector(selector), querySelectorAll: selector => app.querySelectorAll(selector) },
     window, ...(observerSupport ? { IntersectionObserver: Observer } : {}),
     departments, CONTACT_PRIMARY_EMAIL, CONTACT_COPY_EMAIL, contactServices,
-    approvedInsuranceProviders, insuranceDeskPage,
+    approvedInsuranceProviders, insuranceDeskPage, pageMetadata, renderHead,
     careersPage: () => '<main></main>', adminCareersPage: () => '<main></main>', adminLoginPage: () => '<main></main>',
     bindCareersPage() {}, bindAdminCareersPage() {}, bindAdminLoginPage() {},
     localStorage: { getItem: forbidden, setItem: forbidden },

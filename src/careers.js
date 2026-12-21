@@ -47,7 +47,7 @@ const authMe = () => api('/api/auth/me');
 const jsonBody = (value) => JSON.stringify(value);
 const csrfHeaders = (csrfToken) => ({ 'X-CSRF-Token': csrfToken || '' });
 
-const currentHash = () => window.location.hash.replace(/^#/, '') || '/';
+const currentHash = () => window.location.hash?.startsWith('#/') ? window.location.hash.slice(1) : `${window.location.pathname || '/'}${window.location.search || ''}`;
 const hashQuery = () => {
   const raw = currentHash().split('?')[1] || '';
   return new URLSearchParams(raw);
@@ -115,7 +115,7 @@ function publicApplyForm(jobs = [], selectedId = '', mailReady = true) {
     : '';
   return `<section class="careers-apply-section" id="careers-apply" aria-labelledby="careers-apply-heading">
     <div class="careers-apply-intro"><span class="careers-eyebrow">Apply securely</span><h2 id="careers-apply-heading" tabindex="-1">Take the next step with GIMS.</h2><p>Complete the required fields and attach one PDF, DOC, or DOCX resume up to 5 MiB. Your application is sent securely to the GIMS HR team.</p>${availability}<p class="careers-apply-note">${FIXED_APPLICATION_NOTE}</p></div>
-    <form class="careers-application-form" data-careers-application-form novalidate>
+    <form class="careers-application-form" data-careers-application-form method="post" action="/api/careers/applications" enctype="multipart/form-data" novalidate>
       <div class="careers-form-grid">
         <label>Job Role<select name="jobId" required ${disabled ? 'disabled' : ''} data-careers-job-select>${publicJobOptions(jobs, selectedId)}</select></label>
         <label>Full Name<input name="fullName" type="text" required autocomplete="name" ${disabled ? 'disabled' : ''} /></label>
@@ -131,11 +131,15 @@ function publicApplyForm(jobs = [], selectedId = '', mailReady = true) {
   </section>`;
 }
 
-export function careersPage() {
-  return `<main class="careers-page" data-careers-root>
-    <section class="careers-public-hero"><div class="container careers-public-hero-inner"><div><span class="careers-eyebrow">Careers at GIMS Hospital</span><h1>Current Opportunities at GIMS Hospital</h1><p>Join a thoughtful healthcare team helping make trusted care more accessible in Liberia.</p></div><div class="careers-hero-mark">${logoMarkup()}<span>People who care, working together.</span></div></div></section>
-    <section class="careers-list-section"><div class="container"><div class="careers-section-heading"><div><span class="careers-eyebrow">Open roles</span><h2>Find your place on the team.</h2></div><p>Published roles show the Department, Job Role, Qualification, Years of Experience, and Job Location. If no role is shown, please check back later or email HR.</p></div><div class="careers-job-list" data-careers-job-list aria-live="polite" aria-busy="true"><div class="careers-loading" role="status">Loading current opportunities…</div></div></div></section>
-    <div class="container careers-apply-mount" data-careers-apply-mount>${publicApplyForm([], '', true)}</div>
+export function careersPage(initialData) {
+  const loaded = Array.isArray(initialData?.jobs);
+  const jobs = loaded ? initialData.jobs.filter(isActiveJob) : [];
+  const selected = initialData?.job?.id || '';
+  const listing = loaded ? jobs.length ? jobs.map(job => jobCard(job)).join('') : '<div class="careers-empty-state"><strong>No current opportunities are listed.</strong><p>Please check back later or email hr@gimshealth.org.</p></div>' : '<div class="careers-loading" role="status">Loading current opportunities…</div>';
+  return `<main class="careers-page" data-careers-root${loaded ? ` data-initial-jobs="${escapeHtml(JSON.stringify(jobs))}" data-mail-ready="${initialData.mailReady !== false}"` : ''}>
+    <section class="careers-public-hero"><div class="container careers-public-hero-inner"><div><span class="careers-eyebrow">Careers at GIMS Hospital</span><h1>${initialData?.job ? `${text(initialData.job.jobRole)} at GIMS Hospital` : 'Current Opportunities at GIMS Hospital'}</h1><p>Join a thoughtful healthcare team helping make trusted care more accessible in Liberia.</p></div><div class="careers-hero-mark">${logoMarkup()}<span>People who care, working together.</span></div></div></section>
+    <section class="careers-list-section"><div class="container"><div class="careers-section-heading"><div><span class="careers-eyebrow">Open roles</span><h2>Find your place on the team.</h2></div><p>Published roles show the Department, Job Role, Qualification, Years of Experience, and Job Location. If no role is shown, please check back later or email HR.</p></div><div class="careers-job-list" data-careers-job-list aria-live="polite" aria-busy="${!loaded}">${listing}</div></div></section>
+    <div class="container careers-apply-mount" data-careers-apply-mount>${publicApplyForm(jobs, selected, loaded ? initialData.mailReady !== false : true)}</div>
     <section class="careers-contact-band"><div class="container careers-contact-grid"><div><span class="careers-eyebrow">Stay connected</span><h2>Questions about working at GIMS?</h2><p>Reach HR directly at <a href="mailto:${HR_EMAIL}">${HR_EMAIL}</a>.</p></div><div class="careers-social-links"><a href="${SOCIAL_LINKS.facebook}" target="_blank" rel="noreferrer" aria-label="Follow GIMS Hospital on Facebook">Facebook ↗</a><a href="${SOCIAL_LINKS.instagram}" target="_blank" rel="noreferrer" aria-label="Follow GIMS Hospital on Instagram">Instagram ↗</a><a href="${SOCIAL_LINKS.whatsapp}" target="_blank" rel="noreferrer" aria-label="Follow GIMS Hospital on WhatsApp">WhatsApp ↗</a><a href="mailto:${HR_EMAIL}">Email HR ↗</a></div></div></section>
   </main>`;
 }
@@ -216,7 +220,10 @@ export function bindCareersPage(root = document) {
   const initialQueryJob = hashQuery().get('job') || '';
   const load = async () => {
     try {
-      const payload = await api('/api/careers/jobs', { signal: controller.signal });
+      const initialJobs = mount.dataset.initialJobs;
+      const payload = initialJobs ? { jobs: JSON.parse(initialJobs), mailReady: mount.dataset.mailReady === 'true' } : await api('/api/careers/jobs', { signal: controller.signal });
+      delete mount.dataset.initialJobs;
+      delete mount.dataset.mailReady;
       if (!isCurrent(mount, token, 'public')) return;
       const jobs = Array.isArray(payload?.jobs) ? payload.jobs : [];
       mount._careersJobs = jobs;
@@ -261,7 +268,7 @@ function authMessageCard() {
   return `<section class="careers-auth-card"><span class="careers-eyebrow">GIMS staff workspace</span>
     <h1>Sign in to GIMS Admin.</h1>
     <p>Use your dedicated hospital Admin email and password. This is separate from Manus and GoDaddy.</p>
-    <form data-gims-login-form>
+    <form data-gims-login-form method="post" action="/api/auth/login">
       <label>Admin Email<input name="email" type="email" required autocomplete="username" placeholder="Admin email address" /></label>
       <label>Password<span class="careers-password-field"><input name="password" type="password" required autocomplete="current-password" maxlength="128" /><button type="button" data-toggle-password aria-label="Show password">Show</button></span></label>
       <p class="careers-form-status" data-admin-login-status tabindex="-1" role="status" aria-live="polite"></p>

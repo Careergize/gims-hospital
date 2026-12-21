@@ -8,15 +8,16 @@ import { departments } from '../shared/departments.mjs';
 import { CONTACT_PRIMARY_EMAIL, CONTACT_COPY_EMAIL, contactServices } from '../shared/contact.mjs';
 import { approvedInsuranceProviders } from '../shared/insurance.mjs';
 import { insuranceDeskPage } from '../src/insurance.js';
+import { pageMetadata, renderHead } from '../shared/seo.mjs';
 
 /** Offline integration contracts: actual renderers/data, no browser, network, DB, SMTP or records. */
 const approved = ['Cigna Global', 'Omega', 'Activa', 'Medicare', 'ICA', 'AXA', 'Henner', 'NICOL'];
 const sourcePath = fileURLToPath(new URL('../src/main.js', import.meta.url));
 const rawSource = readFileSync(sourcePath, 'utf8');
 const insuranceSource = readFileSync(new URL('../src/insurance.js', import.meta.url), 'utf8');
-const startup = /window\.addEventListener\(['"]hashchange['"],\s*render\);\s*render\(\);\s*$/;
+const startup = /\/\/ Browser-only startup:[\s\S]*$/;
 assert.match(rawSource, startup, 'Update only the offline bootstrap boundary if application startup changes.');
-const mainSource = rawSource.replace(/^import[^\n]*\n/gm, '').replace(startup, '');
+const mainSource = rawSource.replace(/^import[^\n]*\n/gm, '').replace(/^export[^\n]*\n/gm, '').replace(startup, '');
 const decode = text => text.replace(/&(?:amp|lt|gt|quot|apos|nbsp);|&#(?:\d+|x[\da-f]+);/gi, entity => {
   const named = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&nbsp;': ' ' };
   if (entity.startsWith('&#')) return String.fromCodePoint(entity[2].toLowerCase() === 'x' ? parseInt(entity.slice(3), 16) : parseInt(entity.slice(2), 10));
@@ -142,7 +143,7 @@ function harness({ reducedMotion = false } = {}) {
   const context = vm.createContext({
     document,
     window, IntersectionObserver: Observer, departments, CONTACT_PRIMARY_EMAIL, CONTACT_COPY_EMAIL, contactServices,
-    approvedInsuranceProviders, insuranceDeskPage,
+    approvedInsuranceProviders, insuranceDeskPage, pageMetadata, renderHead,
     fetch: forbidden('fetch'), XMLHttpRequest: forbidden('XMLHttpRequest'), WebSocket: forbidden('WebSocket'),
     localStorage: { getItem: forbidden('records read'), setItem: forbidden('records write') },
     setTimeout: forbidden('setTimeout'), setInterval: forbidden('setInterval'), requestAnimationFrame: forbidden('requestAnimationFrame'),
@@ -323,7 +324,7 @@ test('actual main router renders the real desk for canonical, trailing-slash and
   for (const hash of ['#/insurance', '#/insurance/', '#/insurance?topic=policy', '#/insurance/?topic=policy']) {
     const beforeScroll = h.scrollCalls.length;
     h.window.location.hash = hash; await h.qa.render();
-    const main = one(h.app, 'main.insurance-page'); assert.equal(main.innerHTML, one(desk(), 'main.insurance-page').innerHTML, 'Router uses the actual imported page renderer.');
+    const main = one(h.app, 'main.insurance-page'); assert.equal(main.innerHTML, one(desk(), 'main.insurance-page').innerHTML.replaceAll('href="#/', 'href="/'), 'Router uses the actual imported page renderer with clean public links.');
     assert.equal(h.app.querySelectorAll('main, h1').length, 2); assert.deepEqual(main.querySelectorAll('.insurance-provider').map(cardName), approved);
     assert.equal(h.body.classList.contains('home-view'), false); assert.equal(h.app.querySelectorAll('.home-page, .hospital-photo, .home-care-section').length, 0);
     one(h.app, 'header.site-header'); one(h.app, 'footer.site-footer');
@@ -334,22 +335,24 @@ test('actual main router renders the real desk for canonical, trailing-slash and
   assert.equal(h.observers.length, 0); assert.deepEqual(h.attempted, []);
 });
 
-test('leaving Insurance Desk resets the existing document title without asserting unrelated route scroll behavior', async () => {
-  const h = harness(), defaultTitle = visibleText(readFileSync(new URL('../index.html', import.meta.url), 'utf8').match(/<title>([\s\S]*?)<\/title>/i)?.[1] || '');
-  assert.ok(defaultTitle);
-  for (const route of ['#/about', '#/contact']) {
+test('leaving Insurance Desk sets the specific destination title without asserting unrelated route scroll behavior', async () => {
+  const h = harness();
+  for (const [route, title] of [
+    ['#/about', 'About GIMS Hospital | Patient-First Care in Monrovia'],
+    ['#/contact', 'Contact GIMS Hospital | Congo Town, Monrovia, Liberia']
+  ]) {
     h.window.location.hash = '#/insurance'; await h.qa.render(); assert.equal(h.document.title, 'Insurance Desk | GIMS Hospital');
-    h.window.location.hash = route; await h.qa.render(); assert.equal(h.document.title, defaultTitle);
+    h.window.location.hash = route; await h.qa.render(); assert.equal(h.document.title, title);
   }
   assert.deepEqual(h.attempted, []);
 });
 
 test('actual primary navigation and footer expose Insurance Desk and the route is active', async () => {
   const h = harness(); await h.qa.render();
-  const nav = one(h.app, 'nav.main-nav'), link = one(nav, 'a[href="#/insurance"]');
+  const nav = one(h.app, 'nav.main-nav'), link = one(nav, 'a[href="/insurance"]');
   assert.equal(link.textContent, 'Insurance Desk'); assert.ok(link.classList.contains('active'));
-  const footerLink = one(one(h.app, 'footer.site-footer'), 'a[href="#/insurance"]'); assert.equal(footerLink.textContent, 'Insurance Desk');
-  for (const route of ['#/', '#/about', '#/departments', '#/diagnostics', '#/facility', '#/news', '#/careers', '#/contact']) one(nav, `a[href="${route}"]`);
+  const footerLink = one(one(h.app, 'footer.site-footer'), 'a[href="/insurance"]'); assert.equal(footerLink.textContent, 'Insurance Desk');
+  for (const route of ['/', '/about', '/departments', '/diagnostics', '/facility', '/news', '/careers', '/contact']) one(nav, `a[href="${route}"]`);
   one(h.app, '.mobile-menu').click(); assert.ok(nav.classList.contains('open'));
   link.click(); assert.equal(nav.classList.contains('open'), false); assert.deepEqual(h.attempted, []);
 });
@@ -374,7 +377,7 @@ test('actual transitions retain homepage tab handlers, observer cleanup, and Abo
   const about = one(h.app, 'main.about-page'); assert.equal(about.querySelectorAll('.about-person').length, 2);
   assert.deepEqual(about.querySelectorAll('[data-portrait-for]').map(node => node.getAttribute('data-portrait-for')), ['anuroop', 'brenda']);
   assert.equal(about.querySelectorAll('.insurance-provider, .insurance-page, .hospital-photo, .home-care-section').length, 0);
-  assert.equal(about.innerHTML, one(parseMarkup(h.qa.about()), 'main.about-page').innerHTML);
+  assert.equal(about.innerHTML, one(parseMarkup(h.qa.about()), 'main.about-page').innerHTML.replaceAll('href="#/', 'href="/'));
   h.window.location.hash = '#/'; await h.qa.render();
   one(h.app, 'figure.hospital-photo'); one(h.app, '[data-care-type="scan"]').click(); assert.equal(one(h.app, '#care-choice').innerHTML, h.qa.careChoice('scan'));
   assert.equal(h.app.querySelectorAll('.about-person, .insurance-provider, .insurance-page').length, 0); assert.deepEqual(h.attempted, []);
@@ -394,7 +397,8 @@ test('the public route manifest declares Insurance Desk once and retains existin
   const manifest = JSON.parse(readFileSync(new URL('../public/manus-routes.json', import.meta.url), 'utf8'));
   assert.ok(Array.isArray(manifest.routes)); const routes = manifest.routes.filter(route => route.path === '/insurance');
   assert.equal(routes.length, 1); assert.match(routes[0].title, /Insurance Desk/i);
-  for (const path of ['/', '/about', '/departments', '/diagnostics', '/facility', '/news', '/careers', '/careers.php', '/contact', '/enquiry/doctor', '/enquiry/labs', '/enquiry/scan']) assert.equal(manifest.routes.filter(route => route.path === path).length, 1, `Retain ${path}.`);
+  for (const path of ['/', '/about', '/departments', '/diagnostics', '/facility', '/news', '/careers', '/contact', '/enquiry/doctor', '/enquiry/labs', '/enquiry/scan']) assert.equal(manifest.routes.filter(route => route.path === path).length, 1, `Retain ${path}.`);
+  assert.equal(manifest.routes.some(route => route.path.endsWith('.php')), false, 'Legacy aliases redirect to clean pages rather than becoming duplicate page entries.');
 });
 
 test('insurance CSS is imported once, scoped to the desk, with only narrow responsive navigation exceptions', () => {
@@ -428,7 +432,7 @@ test('the added navigation stylesheet is header-only and uses the existing table
     nav.classList.remove('open'); assert.equal(styleFor(nav, allRules, { width })['display'], 'none');
     assert.equal(styleFor(toggle, allRules, { width })['display'], 'block');
     toggle.click(); assert.ok(nav.classList.contains('open')); assert.equal(styleFor(nav, allRules, { width })['display'], 'flex');
-    one(nav, 'a[href="#/insurance"]').click(); assert.equal(nav.classList.contains('open'), false);
+    one(nav, 'a[href="/insurance"]').click(); assert.equal(nav.classList.contains('open'), false);
   }
   assert.deepEqual(h.attempted, []);
 });

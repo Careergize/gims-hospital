@@ -1,114 +1,205 @@
-# GIMS Hospital — hosting-provider handoff
+> Workspace integration: `gims-hospita_finalupdate` has been merged into this existing project. Existing `.env`, local MySQL data, Docker Compose settings, verified database TLS support, `GIMS_RATE_LIMIT_SECRET`, and exact Vercel deployment origins are preserved. Node commands for development, startup, migration and database checking load the protected local `.env` when present. The original hosting handoff below describes the supplied release; its historical validation is not a new production verification.
+>
+> Run `npm run build:vercel` for the supplied Vercel Express configuration, or `npm run build` for standard Node/Docker. The old `api/index.mjs` entry has been replaced by `app.mjs`. Run `npm test` and `npm run test:release` after building. Database integration tests require a separately configured isolated test database. No production deployment or migration is performed by this merge.
+# GIMS Hospital: hosting update and repair instructions
 
-Prepared 19 December 2026 from the latest saved GIMS Hospital website. This is the full Node.js website, not the old GoDaddy contact-only export or a WordPress theme. It includes the Insurance Desk page, its complete approved-provider list, the real hospital homepage photograph, and the President/CEO portraits.
+**To:** GIMS Hospital hosting team
+**From:** Abhilash Gomez
+**Date:** 21 December 2026
+**Website:** https://www.gimshealth.org
+**Release ZIP:** `GIMS-Hospital-Final-Update-2026-12-21.zip`
 
-## Start here
+Please deploy the attached full application release and resolve the production database issue before approving the forms and Careers page. Preserve all existing hospital records and email services. The ZIP contains the latest saved website, including the SEO updates, Node backend, database migration and portable public images. It contains no production credentials or database records.
 
-**The hosting plan must run Node.js 22 and MySQL 8, with HTTPS and authenticated outbound SMTP.** PHP-only or static-only hosting cannot run the enquiry forms, Careers applications or staff sign-in. Deploy the frontend and API on the same domain.
+## Confirmed issue on the live website
 
-The ZIP includes application source, a built `dist/` directory, eight locally bundled public images, the database initialization script, an empty schema, a placeholder-only `.env.example`, a Dockerfile and an optional Docker Compose deployment. Read this file before uploading or changing DNS.
+Read-only checks on 21 December 2026 found:
 
-No live passwords, database credentials, historical enquiries, job records, CVs, prescriptions or admin sessions are included. The host must receive credentials securely from the owner and initialize a new database, or arrange a separately authorized secure migration of existing data.
+| Public endpoint | Live result | Required result after repair |
+|---|---|---|
+| `/api/careers/jobs` | HTTP 500, JSON service error | HTTP 200, JSON containing `jobs` and `mailReady` |
+| `/health` | HTTP 503, “Careers database initialization required.” | HTTP 200, `ok` |
+| `/` | Older generic title and browser-only app shell | Latest page title and server-rendered hospital content |
 
-## Hosting requirements
+The backend is reachable. Its database readiness check fails. Missing or incorrect `DATABASE_URL`, connectivity, access permissions and missing tables are possible causes. The health message alone does not identify which one applies. The same health and Careers API checks succeed on the Manus-hosted copy. That copy's database and SMTP configuration are not automatically transferred in a ZIP.
 
-| Item | Requirement |
-| --- | --- |
-| Runtime | Current Node.js 22 release, at least 22.9.0; npm 10 |
-| Database | Persistent MySQL 8 with InnoDB and utf8mb4; use UTC server/session time |
-| Process | Run `npm start` under the host's process supervisor or in Docker; restart after reboots |
-| Domain | HTTPS on `www.gimshealth.org`; redirect the other domain variant consistently |
-| Proxy | Forward the same-origin website and API to Node; preserve `Origin` and cookies; allow multipart bodies of at least 12 MiB |
-| Email | Authenticated SMTP on port 465 or 587, with working outbound access and a permitted sender |
-| Resources | Start with at least 512 MiB available for the application; 1 GiB is preferable for concurrent uploads/sign-ins |
-| Persistence | Back up the database, including private document BLOBs; do not expose MySQL publicly |
+No patient forms or Careers applications were submitted during these checks. No production data, email settings or DNS records were changed.
 
-The app trusts one reverse-proxy hop. Review `app.set('trust proxy', 1)` in `server.mjs` for the actual proxy topology and prevent public access that bypasses the proxy. Staff cookies require HTTPS.
+## Step 1 — Confirm the deployment and take backups
 
-## Option A: Node hosting with an existing MySQL service
+Identify the project actually serving `www.gimshealth.org` and record the current release. Live responses identify Vercel, but please confirm the dashboard configuration and any reverse proxy.
 
-Extract the ZIP outside the public web root. Use `gims-hospital/` as the application root. Do not expose the source directory or `.env` through a web-server directory listing.
+Back up the existing deployment and any existing external production database before changing either. Keep the previous deployment available for rollback. Do not drop, truncate or recreate tables. Do not connect this export to the Manus production database without the owner's explicit approval.
 
-1. Create an empty MySQL database. Use a deployment account with permission to create its tables. A separate runtime account should have only the permissions required for normal application access.
-2. Copy `.env.example` to `.env`, replace all placeholders, and restrict access to the service account. The provider may instead set these values in its protected environment-variable panel.
-3. Set `DATABASE_URL` to the target MySQL database. URL-encode special characters in the username/password. For a remote database requiring TLS, set `DATABASE_SSL=true` and, where required, `DATABASE_SSL_CA_FILE` to the provider's trusted CA file outside the public directory. Certificate verification remains enabled.
-4. Configure the dedicated GIMS admin email and a new, unique password of 12–128 characters. Keep the password configured at runtime: the application provisions/synchronizes its salted hash during login. Supply a new `GIMS_RATE_LIMIT_SECRET`; do not copy platform secrets.
-5. Configure the actual SMTP host, port, username, password and allowed sender. Do not guess the mail settings. All form recipients remain fixed in the application.
-6. Add the provider's exact HTTPS staging origin to `server/origins.json` before testing there. Include scheme, host and port if present, without a trailing slash or path. Production hospital-domain origins are already included. Remove unused local/staging entries after cutover. Restart after changing this file.
-7. Install, initialize, test and build:
+This ZIP is a complete new release from the latest saved source. The previously uploaded ZIP was not supplied for comparison. The old PHP/WordPress and contact-only GoDaddy packages are not the deployment path for this release.
+
+## Step 2 — Extract the ZIP into an application workspace
+
+Extract the top-level `gims-hospital/` directory. It contains:
+
+| Component | Purpose |
+|---|---|
+| `server.mjs`, `server/`, `shared/` | Standard Node production server, protected APIs and shared business rules |
+| `src/`, `index.html`, `package*.json` | Editable frontend and locked dependencies |
+| `dist/` and `dist-ssr/` | Fresh browser assets and server-rendering bundle |
+| `public/manus-storage/` | Local copies of the referenced public hospital photos, leadership portraits and logo |
+| `scripts/migrate.mjs` | Additive database-table creation; no sample jobs or records |
+| `scripts/check-database.mjs` | Read-only database connectivity/table check with safe error codes |
+| `app.mjs`, `vercel.json`, `scripts/prepare-vercel.mjs` | Export-only Vercel Express entry and build preparation |
+| `Dockerfile` | Standard Node.js 22 container deployment |
+| `.env.example` | Setting names and placeholders only |
+| `README.md`, version/manifests and tests | Deployment instructions and release verification evidence |
+
+**Do not upload the entire source directory into a publicly served `public_html` folder.** The Node server serves only its public output. Never make server source, environment files or private database backups downloadable. Uploading only `dist/`, or using Vite Preview as production, will not provide the required backend or server rendering.
+
+## Step 3 — Choose the hosting runtime
+
+### Recommended for full attachment support: Node.js 22 or Docker
+
+Use a Node application service or the supplied Dockerfile with persistent external MySQL, outbound SMTP access and HTTPS. Keep website pages and `/api/*` under the same public origin. Configure any proxy to pass API errors unchanged rather than rewriting them to `index.html`.
+
+The application accepts CVs up to 5 MiB and Labs/Scan documents up to 8 MiB. Allow sufficient multipart-request capacity; a proxy request limit of at least 12 MiB provides room for form overhead. Allow complete authenticated private-file downloads. Check database packet/storage limits and the SMTP provider's total message-size limit, including attachment encoding.
+
+### If retaining Vercel
+
+Use the Express application, not the static Vite preset. The release includes a root `app.mjs` default export that mounts both the protected APIs and full server-rendered pages.
+
+Set the root directory to the extracted `gims-hospital` directory. Use Node.js 22 and the Express preset. Keep the supplied `vercel.json`; its install command is `npm ci --no-audit --no-fund`, and its build command is `npm run build:vercel`. Remove stale static-output overrides such as an output directory of `dist`. The helper copies browser assets to `public/assets/` for the CDN and leaves `/sitemap.xml` and `/robots.txt` to Express. Preserve the included `dist/index.html` and `dist-ssr/` function files.
+
+The adapter has been tested locally and the configuration checked separately; actual Vercel build and deployment acceptance remain the hosting team's responsibility.
+
+**Vercel attachment limitation:** current documentation states a default request-body limit of 4.5 MB. A 20 MiB request limit is available in Public Beta on eligible Node projects using Fluid compute, Performance/4 GB function memory on Pro or Enterprise, and `VERCEL_SUPPORT_LARGE_REQUEST_BODY=1`, followed by redeployment. Do not change plans or billing without owner approval. Function response bodies are also limited to 4.5 MB unless streamed. This can affect authenticated downloads of larger CVs even after larger uploads are enabled. Use the standard Node/container option for the full advertised sizes unless a verified Vercel configuration and private-download solution supports them. Do not make uploaded medical documents or CVs public to bypass these limits.
+
+## Step 4 — Configure protected production settings
+
+Set values in the hosting provider's secure runtime environment. Configure Production, and separately configure any staging environment. Do not put real values in this document, Git, browser code, screenshots or the returned ZIP.
+
+| Setting | Required configuration |
+|---|---|
+| `DATABASE_URL` | Connection string for the intended, persistent MySQL database |
+| `GIMS_SMTP_HOST` | Approved SMTP host |
+| `GIMS_SMTP_PORT` | Provider-approved port, 465 or 587 |
+| `GIMS_SMTP_USER` | SMTP authentication username |
+| `GIMS_SMTP_PASSWORD` | SMTP credential supplied securely |
+| `GIMS_SMTP_FROM` | Sender address approved by that SMTP provider |
+| `GIMS_ADMIN_EMAIL` | Authorized GIMS website-admin email |
+| `GIMS_ADMIN_PASSWORD` | Dedicated website-admin password, 12–128 characters; not automatically the mailbox password |
+| `NODE_ENV` | `production` |
+| `PORT` | Host-assigned port, or 3000 for the standard container |
+| `GIMS_RATE_LIMIT_SECRET` | Optional independent random rate-limit hashing salt; do not copy Manus platform tokens |
+
+The application does not automatically load a `.env` file. Inject settings through the hosting service, a protected container `--env-file`, or an explicitly configured Node environment-file mechanism. `.env.example` is not usable until placeholders are replaced securely.
+
+Keep existing mailbox passwords and DNS/email records unchanged. Changing the website-admin bootstrap password can invalidate existing website-admin sessions; coordinate any intentional rotation with the owner.
+
+## Step 5 — Diagnose the database before migration
+
+Install dependencies in the application workspace:
 
 ```bash
-npm ci
+npm ci --no-audit --no-fund
+```
+
+Run the included checker in the target environment with its protected `DATABASE_URL` available:
+
+```bash
+npm run check:database
+```
+
+This script only runs `SELECT 1` and reads table-name metadata. It does not read patient/applicant records, write data, run migrations or send email. It reports missing required tables or an allowlisted connection error code without printing the connection string. Exit code 2 means the check did not pass.
+
+Verify the correct database name, valid credentials, MySQL network access and required privileges. In Vercel, `localhost` is not an external persistent database. Apply the database provider's TLS requirements using a supported mysql2 configuration; do not disable certificate verification as a workaround.
+
+These six tables are required:
+
+```text
+gims_career_jobs
+gims_career_applications
+gims_admin_sessions
+gims_local_admins
+gims_career_rate_limits
+gims_diagnostic_enquiries
+```
+
+## Step 6 — Apply only the matching schema setup
+
+After confirming the target database and backup, review `scripts/migrate.mjs`. If required tables are missing, run it once against the intended external database:
+
+```bash
 npm run migrate
-npm test
+npm run check:database
+```
+
+The migration uses `CREATE TABLE IF NOT EXISTS`. It does not seed jobs, copy the Manus database, alter existing table columns or import historical browser-local enquiries. If a same-named table already has an incompatible schema, review its columns against the migration and prepare a separate non-destructive change. Do not delete it to force a successful migration.
+
+A new empty database will have no public vacancies until authorized staff add approved jobs. Do not create sample vacancies in production merely to hide the Careers error.
+
+## Step 7 — Build and deploy
+
+For standard Node hosting:
+
+```bash
 npm run build
 npm start
 ```
 
-`npm start` and `npm run migrate` load `.env` when it exists. They also work with host-injected environment variables. `npm test` in this export runs only the included offline regression suite; production-writing integration tests are not included.
+Ensure both `dist/` and `dist-ssr/` are retained. The included prebuilt bundles are provided for convenience; a clean rebuild is preferred.
 
-Point the HTTPS reverse proxy to the Node listener, which defaults to port 3000. Keep the process supervised. Serve both `/*` and `/api/*` from this app on the same origin; do not use `npm run preview` as the production server. Only `dist/` is served publicly by Node.
-
-The migration script creates six tables with `CREATE TABLE IF NOT EXISTS`. It does not seed jobs, import old records or alter an older schema. `database-schema.sql` is the equivalent fresh-database schema if the provider needs a manual import; use one initialization method. Review any older schema separately before reuse.
-
-## Option B: Docker Compose on a Linux host
-
-The included Compose file creates a private MySQL service, a persistent database volume and the Node application. The host still needs an HTTPS reverse proxy and database backups.
+For Docker:
 
 ```bash
-cp .env.example .env
-# Replace every placeholder before continuing.
-# Use a different random hexadecimal password for MySQL root and the app user.
-# Example secret-generation command: openssl rand -hex 32
-docker compose up --build -d
+docker build -t gims-hospital:2026-12-21 .
+# Replace the path below with a protected runtime file on the hosting server.
+docker run -d --name gims-hospital --restart unless-stopped \
+  --env-file /secure/gims-production.env \
+  -p 127.0.0.1:3000:3000 gims-hospital:2026-12-21
 ```
 
-Compose constructs its private database URL from `MYSQL_*` settings. The app receives only its application database credentials, not the root password. It initializes the schema before starting. Port 3000 is bound to host loopback for the host's reverse proxy. The database has no published port. Do not use `docker compose down -v` unless intentionally deleting the database after a verified backup.
+Run schema setup separately before routing traffic. The container does not automatically migrate on startup. Put an HTTPS reverse proxy in front of the private listener and verify its trusted forwarding configuration.
 
-For a container service with its own managed database, build the Dockerfile, inject the protected runtime variables and run `npm run migrate` against the target database before starting the application. The Dockerfile by itself does not perform migration.
+For Vercel, deploy through the hosting team's existing project using the supplied Express settings. Redeploy after changing environment values. Check build output, SSR-file inclusion, image delivery, runtime duration, SMTP connectivity and request/download limits before promotion.
 
-## Vercel deployment
+## Step 8 — Check routes, public assets and security
 
-Import this repository into Vercel using the Vite preset, Node.js 22, build command `npm run build`, and output directory `dist`. The included `vercel.json` serves the built website and routes APIs, health checks, and legacy redirects to `api/index.mjs`. Keep the root directory at the repository root. `.vercelignore` excludes local credentials and the development database.
+Confirm `/health` returns HTTP 200 and `ok`. Confirm `/api/careers/jobs` returns JSON with HTTP 200, not HTML. Open `/careers`; approved jobs or an honest no-openings state should appear without the loading-error message.
 
-The public website can deploy before backend configuration. A fully working deployment requires a hosted MySQL 8 database reachable from Vercel and authenticated SMTP. The project-local database on port 3307 cannot be used from Vercel. Configure `DATABASE_URL`, verified database TLS settings, `GIMS_ADMIN_EMAIL`, `GIMS_ADMIN_PASSWORD`, `GIMS_RATE_LIMIT_SECRET`, and all `GIMS_SMTP_*` settings in the project's protected environment variables. Use dedicated deployment credentials; do not upload the local `.env`. Initialize the hosted database with `npm run migrate` using that database's environment, then redeploy. Without these settings, `/health` returns 503 and enquiries/staff functions are unavailable.
+Verify all public pages, the hospital exterior photo, leadership portraits, logo and social preview image. View the original HTML source to confirm page-specific titles, descriptions, Open Graph/Twitter metadata and hospital body content are present before browser JavaScript runs. The homepage title should be “GIMS Hospital | 24/7 Healthcare in Monrovia, Liberia”.
 
-The exact deployment and production hostnames from Vercel's system environment variables are trusted automatically. Additional custom domains must be added explicitly to `server/origins.json`. No wildcard Vercel origins are accepted.
+Check `/sitemap.xml`, `/robots.txt`, legacy `/careers.php` redirects and a genuine missing-page 404. Keep canonical URLs on `https://www.gimshealth.org`. Preserve the existing apex-to-www redirect if already configured; do not change DNS just to address the database issue.
 
-Vercel's default function request/response limit is 4.5 MB, below this application's largest supported CVs and prescriptions. Before enabling real applications or diagnostic uploads, arrange a compatible larger-body configuration or host the backend on a Node.js service supporting the documented 12 MiB multipart bodies. Confirm both uploads and private document downloads. Do not treat a successful page deployment as full backend verification. See https://vercel.com/docs/functions/limitations for current plan requirements.
+Preserve exact-origin checks, `X-GIMS-Request: 1`, staff authentication, CSRF protections and file validation. Both hospital domains are already allowed. Any new staging origin must be reviewed and added exactly; never use wildcard origins. Keep API/private responses uncached and staff pages noindex/private. Do not expose CVs or prescriptions through public static paths.
 
-## Images and public pages
+## Step 9 — Perform controlled form and mailbox acceptance tests
 
-All eight `/manus-storage/...` image paths are real local files under `public/manus-storage/`, copied into `dist/manus-storage/` during build. The directory name is retained for compatibility; it does not call a Manus storage API. `PUBLIC-ASSETS.json` lists the packaged files and their SHA-256 checksums. Do not omit these directories when uploading the build.
+Coordinate fresh test submissions with the owner and authorized hospital staff. Prefer a separate staging database and controlled mail setup first. Use fictional details and harmless files, not real patient data or a real applicant's CV.
 
-The site uses hash navigation, including `/#/insurance`. Existing compatibility entries such as `/careers.php` are Node redirects, not PHP scripts. Keep the current route behavior. A static upload of `dist/` alone can display the pages and photos but will not provide working enquiry APIs, database storage or staff access.
+| Flow | API | Expected notification recipients |
+|---|---|---|
+| Contact | `/api/contact/enquiries` | To `info@gimshealth.org`; Cc `admin@gimshealth.org` |
+| Doctor | `/api/enquiries` | `admin@gimshealth.org` |
+| Laboratory / Scan | `/api/diagnostics/enquiries` | `admin@gimshealth.org` |
+| Careers application | `/api/careers/applications` | `hr@gimshealth.org` |
 
-## Email and patient/applicant data
+Confirm a saved reference, private database recording and the returned email status. Authorized Careers staff should verify application visibility and private CV downloads. **The legacy patient-enquiry dashboard does not display new server-stored Contact, Doctor or Labs/Scan records.** A unified patient dashboard is not part of this release; authorized database verification and mailbox receipt are separate checks.
 
-| Form | Notification recipients |
-| --- | --- |
-| Contact / insurance enquiry via Contact | To `info@gimshealth.org`; Cc `admin@gimshealth.org` |
-| Doctor, Laboratory and Scan | `admin@gimshealth.org` |
-| Careers application | `hr@gimshealth.org` |
+A status of `sent` means SMTP-provider acceptance, not actual inbox delivery or a confirmed appointment. Have staff confirm receipt in each intended mailbox, including both Contact recipients. Test attachment upload and authorized download at the advertised size limits. If a record is saved but notification is unconfirmed, retain its reference and do not repeatedly submit or automatically resend historical/uncertain notifications.
 
-CVs and prescription documents remain private MySQL BLOBs; do not create public upload links. The legacy browser-local patient-enquiry list is not a shared dashboard for the newer server-stored records. No historic records are included in this ZIP.
+## Step 10 — Return completion evidence
 
-Configure mailbox credentials separately through a secure channel. Changing website hosting does not require moving email. Keep the current MX and email-related TXT records unless the owner separately approves an email migration. Confirm sender permissions and SPF/DKIM/DMARC with the chosen mail provider if the sender changes.
+Please return the deployed release identifier and deployment time, the two public health/API results, schema-check outcome, form-test references and recipient receipt confirmations. Include sanitized error codes for unresolved failures, without passwords, connection strings, medical details or CV contents.
 
-SMTP-provider acceptance is not proof of inbox delivery. Never resend historical or uncertain notifications automatically. New-host submission tests create records and send mail, so obtain the owner's approval and use synthetic, non-patient data. Do not reuse a historical test-email approval.
+Keep the previous deployment available until the owner approves the updated site. Roll back application routing if acceptance fails; do not roll back or erase newly recorded database entries blindly.
 
-## Pre-cutover checklist
+## Release verification and remaining work
 
-- Confirm `/health` returns HTTP 200 with `ok` after database initialization. This checks table presence, not email delivery or every schema column.
-- Review Home, About Us and `/#/insurance` on desktop/mobile; confirm all eight provider cards and both leadership portraits.
-- Verify staging-origin configuration, HTTPS, staff sign-in and session cookies. Check Careers with the intended fresh or migrated job data.
-- With explicit owner approval, test each enquiry category and confirm the appropriate inboxes, including both Contact recipients. Keep and then remove only the approved synthetic test records through a controlled procedure.
-- Back up any old database before a separately authorized migration. Transfer personal records securely, not inside a general hosting ZIP. Avoid two sites accepting submissions into different databases during cutover.
-- Obtain the new provider's DNS values, then coordinate the website-only DNS change with the owner. Do not change nameservers, MX, email TXT records or registrar ownership without separate approval. No DNS or hosting changes were made while preparing this ZIP.
-- Keep the old site available until the replacement is verified, and retain a rollback plan.
+The release builds both frontend and SSR bundles. It passed 148 reviewed offline regression tests and 133 local release smoke checks covering the standard Node entry and Vercel adapter. Syntax checks passed. Eight referenced public image assets are included locally. These checks used no live database writes, genuine form submissions or real SMTP sends.
 
-## Maintenance and included verification
+The external database connection/schema, hosting deployment, successful form persistence, maximum-size attachment behavior and actual inbox receipt still require the hosting team's verification. The ZIP does not itself repair production environment settings or publish the update.
 
-The package contains buildable source, not only a compiled upload. Future Manus publication will not update this independent host automatically; the provider must deploy later code/build updates separately. Keep the runtime, dependencies, database backups and TLS certificates maintained.
+## Official hosting references
 
-`EXPORT-VERIFICATION.txt` records the checks performed on this package. Real database initialization, external-host deployment, mailbox delivery, live DNS and Docker startup remain tasks for the new provider. The supplied Docker/Compose files were prepared but not run during packaging.
+Current Vercel guidance was reviewed on 21 December 2026:
+
+- Express deployment and public-asset handling: https://vercel.com/docs/frameworks/backend/express
+- Request/response sizes and large-request prerequisites: https://vercel.com/docs/functions/limitations
+- Build overrides and function-file inclusion: https://vercel.com/docs/project-configuration/vercel-json

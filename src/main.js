@@ -5,6 +5,7 @@ import './about-people.css';
 import './insurance.css';
 import './navigation.css';
 import { insuranceDeskPage } from './insurance.js';
+import { pageMetadata, renderHead } from '../shared/seo.mjs';
 import { approvedInsuranceProviders } from '../shared/insurance.mjs';
 import { careersPage, adminCareersPage, adminLoginPage, bindCareersPage, bindAdminCareersPage, bindAdminLoginPage } from './careers.js';
 import { departments } from '../shared/departments.mjs';
@@ -45,11 +46,11 @@ const labServices = ['Biochemistry', 'Hematology', 'Immunology', 'Microbiology',
 const scanServices = ['Ultrasound', 'Echocardiogram', 'Doppler Test'];
 
 const getPath = () => {
-  const raw = window.location.hash.replace(/^#/, '') || '/';
+  const raw = window.location.hash?.startsWith('#/') ? window.location.hash.slice(1) : (window.location.pathname || '/');
   return raw.split('?')[0].replace(/\/+$/, '') || '/';
 };
 
-const navigate = (path) => { window.location.hash = path; window.scrollTo(0, 0); };
+const navigate = (path) => { window.history.pushState({}, '', path); render(); window.scrollTo(0, 0); };
 const icon = (name) => ({ arrow: '↗', phone: '⌕', whatsapp: '◌', clock: '◷', shield: '✦', pulse: '∿', menu: '☰', close: '×', check: '✓' }[name] || '•');
 const logo = () => `<a class="brand" href="#/" aria-label="GIMS Hospital home"><img src="/manus-storage/gims-logo_d8429eb3.png" alt="GIMS Hospital" /></a>`;
 const phoneLink = (label = BRAND.phone) => `<a href="tel:+231880148888">${label}</a>`;
@@ -71,8 +72,7 @@ const departmentIcons = {
 const departmentIcon = (name) => `<svg class="department-icon-svg" viewBox="0 0 24 24" role="img" aria-label="${name} icon" focusable="false">${departmentIcons[name] || departmentIcons['General Medicine']}</svg>`;
 const departmentCard = ([name, copy, number]) => `<article class="department-detail department-card"><a href="#/enquiry/doctor?department=${encodeURIComponent(name)}"><div class="department-accent"></div><div class="department-card-top"><span class="department-number">${number}</span><span class="department-watermark" aria-hidden="true"><img src="/manus-storage/gims-logo_d8429eb3.png" alt="" /></span></div><div class="department-icon-badge">${departmentIcon(name)}</div><div class="department-card-content"><h2>${name}</h2><p>${copy}</p><span class="department-card-link">Learn more <span class="department-arrow" aria-hidden="true">→</span></span></div></a></article>`;
 
-function header() {
-  const path = getPath();
+function header(path = getPath()) {
   return `<div class="topline"><div class="container topline-inner"><span><span class="live-dot"></span> Open 24/7, 365 days</span><span class="topline-note">Trusted care in Monrovia, Liberia</span><span class="topline-contact">Emergency: ${emergencyNumbers}</span></div></div>
   <header class="site-header"><div class="container nav-wrap">${logo()}<nav class="main-nav" aria-label="Primary navigation">${[['/', 'Home'], ['/about', 'About Us'], ['/departments', 'Departments'], ['/diagnostics', 'Diagnostics'], ['/insurance', 'Insurance Desk'], ['/facility', 'Facility'], ['/news', 'News'], ['/careers', 'Careers'], ['/contact', 'Contact']].map(([href, label]) => `<a class="${path === href ? 'active' : ''}" href="#${href}">${label}</a>`).join('')}</nav><div class="nav-actions"><a class="icon-link" href="tel:+231880148888" title="Call GIMS">${icon('phone')}</a><a class="icon-link" href="https://wa.me/231770333111" target="_blank" rel="noreferrer" title="WhatsApp GIMS">${icon('whatsapp')}</a><a class="button button-small" href="#/enquiry/doctor">Send an enquiry ${icon('arrow')}</a></div><button class="mobile-menu" aria-label="Open menu">${icon('menu')}</button></div></header>`;
 }
@@ -343,7 +343,7 @@ function contact() {
         <p>Your enquiry will be recorded securely and its notification sent to ${CONTACT_PRIMARY_EMAIL}, with ${CONTACT_COPY_EMAIL} copied.</p>
         <p>For urgent care, call the hospital. Do not wait for an online enquiry response.</p>
       </div>
-      <form class="contact-inquiry-form" id="contact-form" enctype="multipart/form-data">
+      <form class="contact-inquiry-form" id="contact-form" method="post" action="/api/contact/enquiries" enctype="multipart/form-data">
         <label>Full Name<input name="name" required maxlength="160" placeholder="Your full name" /></label>
         <label>Phone / WhatsApp Number<input name="phone" type="tel" required maxlength="60" placeholder="+231 77 033 3111" /></label>
         <label>Department / Inquiry Type<select name="service" required><option value="">Choose an inquiry type</option>${contactServices.map(service => `<option>${service}</option>`).join('')}</select></label>
@@ -364,7 +364,7 @@ function enquiry(type) {
   const diagnostic = type !== 'doctor';
   const referral = diagnostic ? `<label>How were you referred?<select name="referralSource" required><option value="">Choose one</option><option>Doctor</option><option>Hospital</option><option>Clinic</option><option>Self-referred</option><option>Other</option></select></label><div class="referral-details full" hidden><label>Referring doctor / contact person<input name="referrerName" placeholder="Name, if applicable" /></label><label>Hospital / clinic name<input name="referrerOrganization" placeholder="Organization, if applicable" /></label></div>` : '';
   const upload = diagnostic ? `<label class="full">Upload prescription / referral document <input name="prescription" type="file" accept=".pdf,.jpg,.jpeg,.png" /><span class="field-help">Optional · PDF, JPG, JPEG, or PNG · max 8 MB</span></label>` : '';
-  return `<main><section class="form-page"><div class="container form-layout"><div class="form-aside"><div class="eyebrow">${config.kicker}</div><h1>${config.title}</h1><p>${config.copy}</p><div class="form-aside-note"><span>${icon('shield')}</span><span>Your details stay with the GIMS patient desk. ${diagnostic ? 'Laboratory and Scans enquiries, including optional documents, are sent to admin@gimshealth.org.' : 'New Doctor enquiries are recorded securely on the server and notified to admin@gimshealth.org.'}</span></div><a class="text-link" href="#/contact">Need help first? Talk to us ${icon('arrow')}</a></div><form class="enquiry-form" id="enquiry-form" data-type="${type}" enctype="multipart/form-data"><div class="form-header"><span>Step 1 / Your details</span><strong>Required fields are marked by the form.</strong></div><div class="form-grid"><label>Full name<input name="name" required placeholder="Your full name" /></label><label>Email ID<input name="email" type="email" required placeholder="you@example.com" /></label><label>Mobile number<div class="phone-input"><span>+231</span><input name="mobile" type="tel" required placeholder="880 148 888" /></div></label><label>WhatsApp number<div class="phone-input"><span>+231</span><input name="whatsapp" type="tel" required placeholder="770 333 111" /></div><span class="checkbox-row"><input id="same-whatsapp" type="checkbox" /> <span>Same as mobile number</span></span></label><label>Date of birth<input name="dob" type="date" required /></label>${config.field}<label>Preferred hospital visit date<input name="preferredDate" type="date" required /></label><label>Preferred time slot<select name="timeSlot" required><option value="">Choose a time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label>${referral}${upload}<label class="full">${config.notes}<textarea name="details" placeholder="Share any helpful context"></textarea></label></div><div class="form-footer"><span>This enquiry will be recorded securely and its notification sent to admin@gimshealth.org.</span><button class="button" type="submit">${config.cta} ${icon('arrow')}</button></div><div class="form-status" aria-live="polite"></div></form></div></section></main>`;
+  return `<main><section class="form-page"><div class="container form-layout"><div class="form-aside"><div class="eyebrow">${config.kicker}</div><h1>${config.title}</h1><p>${config.copy}</p><div class="form-aside-note"><span>${icon('shield')}</span><span>Your details stay with the GIMS patient desk. ${diagnostic ? 'Laboratory and Scans enquiries, including optional documents, are sent to admin@gimshealth.org.' : 'New Doctor enquiries are recorded securely on the server and notified to admin@gimshealth.org.'}</span></div><a class="text-link" href="#/contact">Need help first? Talk to us ${icon('arrow')}</a></div><form class="enquiry-form" id="enquiry-form" data-type="${type}" method="post" action="${diagnostic ? '/api/diagnostics/enquiries' : '/api/enquiries'}" enctype="multipart/form-data"><div class="form-header"><span>Step 1 / Your details</span><strong>Required fields are marked by the form.</strong></div><div class="form-grid"><label>Full name<input name="name" required placeholder="Your full name" /></label><label>Email ID<input name="email" type="email" required placeholder="you@example.com" /></label><label>Mobile number<div class="phone-input"><span>+231</span><input name="mobile" type="tel" required placeholder="880 148 888" /></div></label><label>WhatsApp number<div class="phone-input"><span>+231</span><input name="whatsapp" type="tel" required placeholder="770 333 111" /></div><span class="checkbox-row"><input id="same-whatsapp" type="checkbox" /> <span>Same as mobile number</span></span></label><label>Date of birth<input name="dob" type="date" required /></label>${config.field}<label>Preferred hospital visit date<input name="preferredDate" type="date" required /></label><label>Preferred time slot<select name="timeSlot" required><option value="">Choose a time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label>${referral}${upload}<label class="full">${config.notes}<textarea name="details" placeholder="Share any helpful context"></textarea></label></div><div class="form-footer"><span>This enquiry will be recorded securely and its notification sent to admin@gimshealth.org.</span><button class="button" type="submit">${config.cta} ${icon('arrow')}</button></div><div class="form-status" aria-live="polite"></div></form></div></section></main>`;
 }
 function confirmation(ref, data, notification = {}) {
   const escapeText = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
@@ -401,6 +401,30 @@ function admin() {
   return `<main><section class="admin-shell"><div class="container"><div class="admin-top"><div><div class="eyebrow">GIMS / Staff workspace</div><h1>Good morning, GIMS team.</h1><p>Follow up on patient enquiries and manage careers applications from one place.</p></div><button class="button button-outline" id="admin-logout">Log out</button></div><div class="admin-careers-entry"><a class="button" href="#/admin/careers">Careers Management & Applications ↗</a><p>The list below contains legacy browser-local records only. New Doctor, Labs and Scan enquiries are stored on the server and notified by email; they are not shown in this legacy list.</p></div><div class="admin-stats"><div><span>Doctor enquiries</span><strong>${enquiries.filter((x) => x.type === 'doctor').length}</strong><small>Awaiting follow-up</small></div><div><span>Labs enquiries</span><strong>${enquiries.filter((x) => x.type === 'labs').length}</strong><small>Hospital visit requests</small></div><div><span>Scan enquiries</span><strong>${enquiries.filter((x) => x.type === 'scan').length}</strong><small>Imaging requests</small></div></div><section class="admin-panel admin-enquiries-panel"><div class="panel-heading"><div><div class="eyebrow">Enquiries</div><h2>Keep patients moving.</h2></div><span class="count-badge">${enquiries.length} total</span></div><div class="enquiry-list">${enquiries.length ? enquiries.map((x, i) => `<div class="enquiry-row"><div><span class="enquiry-type">${x.type} · ${x.ref}</span><strong>${x.name}</strong><span>${x.service} · ${x.preferredDate}</span></div><select data-enquiry-index="${i}" class="status-select"><option ${x.status === 'New' ? 'selected' : ''}>New</option><option ${x.status === 'Contacted' ? 'selected' : ''}>Contacted</option><option ${x.status === 'Scheduled' ? 'selected' : ''}>Scheduled</option></select><a class="row-action" href="https://wa.me/${(x.whatsapp || '').replace(/\D/g, '')}" target="_blank" rel="noreferrer">Reply ↗</a></div>`).join('') : `<div class="empty-state"><span class="media-mark">${icon('check')}</span><strong>No enquiries yet</strong><p>Only older enquiries saved in this browser appear here. New enquiries are securely recorded on the server and notified to admin@gimshealth.org.</p></div>`}</div></section></div></section></main>`;
 }
 
+function cleanPageLinks(html) {
+  return html.replace(/href="#(\/[^"]*)"/g, 'href="$1"');
+}
+
+function missingPage(unavailable = false) {
+  return `<main>${pageIntro(unavailable ? 'Please try again' : 'Page not found', unavailable ? 'Current opportunities are temporarily unavailable.' : 'We couldn’t find that page.', unavailable ? 'Please try again later or email hr@gimshealth.org for careers enquiries.' : 'This address or job opening may have changed. Explore our services or contact the patient desk.', ctaRow('#/', 'Back to GIMS home'))}</main>`;
+}
+
+function renderPublicPage(path, data = {}) {
+  let content;
+  if (data.notFound || data.unavailable) content = missingPage(data.unavailable);
+  else if (path === '/admin' || path === '/admin/careers') return adminLoginPage();
+  else content = path === '/' ? home() : path === '/about' ? about() : path === '/departments' ? departmentsPage() : path === '/diagnostics' ? diagnostics() : path === '/insurance' ? insuranceDeskPage() : path === '/facility' ? facility() : path === '/news' ? news() : path === '/careers' ? careersPage(data) : path === '/contact' ? contact() : path === '/enquiry/doctor' ? enquiry('doctor') : path === '/enquiry/labs' ? enquiry('labs') : path === '/enquiry/scan' ? enquiry('scan') : missingPage();
+  return cleanPageLinks(`${header(path)}${content}${footer()}`);
+}
+
+function updatePageMetadata(path, options = {}) {
+  const metadata = pageMetadata(path, options);
+  document.title = metadata.title;
+  if (!document.head) return;
+  document.head.querySelectorAll('meta[name="description"], meta[name="robots"], meta[name="keywords"], meta[property^="og:"], meta[name^="twitter:"], link[rel="canonical"], title').forEach(node => node.remove());
+  document.head.insertAdjacentHTML('beforeend', renderHead(metadata));
+}
+
 async function render() {
   const path = getPath();
   const sequence = ++renderSequence;
@@ -414,9 +438,9 @@ async function render() {
     } catch { legacyAdminAuthorized = false; }
     if (sequence !== renderSequence || getPath() !== path) return;
   }
-  let content = path === '/' ? home() : path === '/about' ? about() : path === '/departments' ? departmentsPage() : path === '/diagnostics' ? diagnostics() : path === '/insurance' ? insuranceDeskPage() : path === '/facility' ? facility() : path === '/news' ? news() : path === '/careers' ? careers() : path === '/contact' ? contact() : path === '/enquiry/doctor' ? enquiry('doctor') : path === '/enquiry/labs' ? enquiry('labs') : path === '/enquiry/scan' ? enquiry('scan') : path === '/admin/careers' ? adminCareersPage() : path === '/admin' ? admin() : home();
-  document.querySelector('#app').innerHTML = path.startsWith('/admin') ? content : `${header()}${content}${footer()}`;
-  document.title = path === '/insurance' ? 'Insurance Desk | GIMS Hospital' : 'GIMS Hospital | Compassionate care. Close to home.';
+  let content = path === '/' ? home() : path === '/about' ? about() : path === '/departments' ? departmentsPage() : path === '/diagnostics' ? diagnostics() : path === '/insurance' ? insuranceDeskPage() : path === '/facility' ? facility() : path === '/news' ? news() : path === '/careers' ? careers() : path === '/contact' ? contact() : path === '/enquiry/doctor' ? enquiry('doctor') : path === '/enquiry/labs' ? enquiry('labs') : path === '/enquiry/scan' ? enquiry('scan') : path === '/admin/careers' ? adminCareersPage() : path === '/admin' ? admin() : missingPage();
+  document.querySelector('#app').innerHTML = path.startsWith('/admin') ? content : cleanPageLinks(`${header()}${content}${footer()}`);
+  updatePageMetadata(path);
   if (path === '/insurance') window.scrollTo(0, 0);
   bindEvents();
   if (path === '/careers') bindCareersPage();
@@ -470,7 +494,7 @@ function enhanceHomepage() {
 
 function bindEvents() {
   enhanceHomepage();
-  const requestedDepartment = new URLSearchParams(window.location.hash.split('?')[1] || '').get('department');
+  const requestedDepartment = new URLSearchParams(window.location.hash?.startsWith('#/') ? window.location.hash.split('?')[1] || '' : window.location.search || '').get('department');
   const departmentSelect = document.querySelector('#enquiry-form[data-type="doctor"] select[name="service"]');
   if (departmentSelect && departments.some(([name]) => name === requestedDepartment)) {
     departmentSelect.value = requestedDepartment;
@@ -501,7 +525,7 @@ function bindEvents() {
       const endpoint = type === 'doctor' ? '/api/enquiries' : '/api/diagnostics/enquiries';
       const response = await fetch(endpoint, { method: 'POST', headers: { 'X-GIMS-Request': '1' }, body: payload, credentials: 'same-origin' });
       const result = await response.json(); if (!response.ok) throw new Error(result.error || 'The enquiry could not be sent.');
-      document.querySelector('#app').innerHTML = `${header()}${confirmation(result.reference, { ...data, type }, { emailStatus: result.emailStatus })}${footer()}`; window.scrollTo(0, 0);
+      document.querySelector('#app').innerHTML = cleanPageLinks(`${header()}${confirmation(result.reference, { ...data, type }, { emailStatus: result.emailStatus })}${footer()}`); updatePageMetadata(getPath(), { confirmation: true }); window.scrollTo(0, 0);
     } catch (error) { status.className = 'form-status error'; status.textContent = error.message || 'The enquiry could not be sent. Please try again.'; submit.disabled = false; }
   });
   const general = document.querySelector('#general-form'); if (general) general.addEventListener('submit', (event) => { event.preventDefault(); const status = general.querySelector('.form-status'); status.className = 'form-status success'; status.textContent = 'Thanks — the patient desk will be in touch shortly.'; general.reset(); });
@@ -519,7 +543,8 @@ function bindEvents() {
       const response = await fetch('/api/contact/enquiries', { method: 'POST', headers: { 'X-GIMS-Request': '1' }, body: payload, credentials: 'same-origin' });
       const result = await response.json();
       if (!response.ok || typeof result?.reference !== 'string' || !result.reference.trim()) throw new Error(result?.error || 'The enquiry could not be confirmed. Try again with this form; its submission reference is retained.');
-      document.querySelector('#app').innerHTML = `${header()}${confirmation(result.reference, { ...data, type: 'contact' }, { emailStatus: result.emailStatus })}${footer()}`;
+      document.querySelector('#app').innerHTML = cleanPageLinks(`${header()}${confirmation(result.reference, { ...data, type: 'contact' }, { emailStatus: result.emailStatus })}${footer()}`);
+      updatePageMetadata(getPath(), { confirmation: true });
       window.scrollTo(0, 0);
     } catch (error) {
       status.className = 'form-status error'; status.textContent = error.message || 'The enquiry could not be confirmed. Try again with this form; its submission reference is retained.'; submit.disabled = false;
@@ -528,5 +553,34 @@ function bindEvents() {
   document.querySelectorAll('.status-select').forEach((select) => select.addEventListener('change', () => { const enquiries = JSON.parse(localStorage.getItem('gimsEnquiries') || '[]'); enquiries[Number(select.dataset.enquiryIndex)].status = select.value; localStorage.setItem('gimsEnquiries', JSON.stringify(enquiries)); }));
 }
 
-window.addEventListener('hashchange', render);
-render();
+export { renderPublicPage };
+
+// Browser-only startup: server imports must remain side-effect free.
+if (typeof window !== 'undefined') {
+  const migrateLegacyLink = () => {
+    if (!window.location.hash.startsWith('#/')) return false;
+    window.history.replaceState({}, '', window.location.hash.slice(1));
+    return true;
+  };
+  window.addEventListener('hashchange', () => { migrateLegacyLink(); render(); });
+  window.addEventListener('popstate', () => { migrateLegacyLink(); render(); });
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[href]');
+    if (!link || link.target || link.hasAttribute('download')) return;
+    const url = new URL(link.href, window.location.href);
+    if (url.origin !== window.location.origin || !['http:', 'https:'].includes(url.protocol)) return;
+    const pathname = url.hash.startsWith('#/') ? url.hash.slice(1).split('?')[0] : url.pathname;
+    if (pathname === '/careers') return; // Let the server resolve selected roles and their metadata.
+    if (!['/', '/about', '/departments', '/diagnostics', '/insurance', '/facility', '/news', '/contact', '/enquiry/doctor', '/enquiry/labs', '/enquiry/scan', '/admin', '/admin/careers'].includes(pathname)) return;
+    if (url.hash && !url.hash.startsWith('#/')) return;
+    event.preventDefault();
+    navigate(url.hash.startsWith('#/') ? url.hash.slice(1) : `${url.pathname}${url.search}`);
+  });
+  const migrated = migrateLegacyLink();
+  if (migrated && getPath() === '/careers') { window.location.reload(); }
+  else if (!migrated && !getPath().startsWith('/admin') && document.querySelector('#app main')) {
+    bindEvents();
+    if (getPath() === '/careers') bindCareersPage();
+  } else render();
+}

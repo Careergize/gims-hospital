@@ -13,7 +13,7 @@ const sourcePath = fileURLToPath(new URL('../src/main.js', import.meta.url));
 const rawSource = readFileSync(sourcePath, 'utf8');
 const boundary = rawSource.indexOf('\nfunction departmentsPage(');
 assert.ok(boundary > 0, 'The safe source prefix must end before departmentsPage and application startup.');
-const prefix = rawSource.slice(0, boundary).replace(/^import[^\n]*\n/gm, '');
+const prefix = rawSource.slice(0, boundary).replace(/^import[^\n]*\n/gm, '').replace(/^export[^\n]*\n/gm, '');
 const forbidden = () => { throw new Error('Browser, network, timers and application startup are forbidden in About source tests.'); };
 const context = vm.createContext({ departments, approvedInsuranceProviders, insuranceDeskPage,
   fetch: forbidden, XMLHttpRequest: forbidden, WebSocket: forbidden,

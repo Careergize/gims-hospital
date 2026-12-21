@@ -1,0 +1,26 @@
+GIMS Hospital hosting release validation — 21 December 2026
+
+Source: f2a693e1ed49ee79b0d12ac9b2276e7932582ac4, latest saved source at preparation time.
+Managed project main was refreshed with git pull --ff-only; already up to date.
+Managed source workspace remains clean; no application checkpoint, external deployment, database migration, DNS/config/credential change or real mail send performed.
+
+PASSED
+- Locked dependency installation with npm ci in the separate release workspace.
+- Fresh production browser bundle and separate server-rendering bundle.
+- 148 reviewed offline regression tests; zero failures or skipped tests.
+- 133 local smoke checks across standard Node production and Vercel Express adapter: public initial HTML/meta, static JS/public images, sitemap/robots, private staff shells, genuine 404, legacy redirect, missing-DB errors, missing-submission-header rejection.
+- JavaScript/module syntax checks.
+- Public asset collection: eight existing approved image files; no private storage accessed. Paths and hashes are in ASSET_MANIFEST.json.
+- Read-only database helper's missing-DATABASE_URL branch: safe code, expected exit status, no connection attempted.
+- Vercel configured fields checked against official JSON schema with Draft7Validator. An unrelated upstream schema fragment prevents full meta-schema validation; the actual configured fields validate.
+- Pre-build Vercel cleanup prevents deliberately inserted stale browser asset from being repackaged.
+
+NOT PERFORMED / NOT PROVEN BY THESE CHECKS
+- Actual Vercel build/deployment, CDN precedence or cold-start file tracing.
+- Docker image build on the hosting team's infrastructure.
+- Successful connection to external production MySQL or complete existing schema compatibility.
+- Production migrations, live form writes, genuine Careers applications or SMTP sends.
+- Actual inbox receipt and maximum-size attachment upload/private-download behavior.
+- Unified patient-enquiry dashboard. Existing legacy staff list does not show new server-stored patient/contact enquiries.
+
+Full-size file support requires Node/container hosting or a separately verified compatible Vercel setup. Default Vercel request/response limits conflict with maximum supported file sizes. See README.md.

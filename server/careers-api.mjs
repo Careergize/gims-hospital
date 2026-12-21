@@ -33,10 +33,14 @@ async function limitApplications(request) {
   }
 }
 
+export async function loadPublicJobs() {
+  const [rows] = await getDb().execute('SELECT id, job_role, department, years_of_experience, qualification, job_location, created_at, updated_at, deleted_at FROM gims_career_jobs WHERE deleted_at IS NULL ORDER BY created_at DESC, id');
+  return { jobs: rows.map(jobRecord), mailReady: mailReady() };
+}
+
 export function installCareers(app) {
   app.get('/api/careers/jobs', async (request, response) => {
-    const [rows] = await getDb().execute('SELECT * FROM gims_career_jobs WHERE deleted_at IS NULL ORDER BY created_at DESC, id');
-    response.json({ jobs: rows.map(jobRecord), mailReady: mailReady() });
+    response.json(await loadPublicJobs());
   });
   app.get('/api/admin/jobs', requireAdmin, async (request, response) => {
     const [rows] = await getDb().execute('SELECT * FROM gims_career_jobs ORDER BY (deleted_at IS NOT NULL), created_at DESC, id');

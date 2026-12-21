@@ -3,7 +3,9 @@ import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installAuth } from './server/auth.mjs';
-import { installCareers } from './server/careers-api.mjs';
+import { installCareers, loadPublicJobs } from './server/careers-api.mjs';
+import { readFile } from 'node:fs/promises';
+import { installSeo } from './server/seo.mjs';
 import { installDiagnostics } from './server/diagnostics-api.mjs';
 import { installMailDiagnostics } from './server/mail-diagnostics.mjs';
 import { databaseReady, closeDb } from './server/db.mjs';
@@ -29,10 +31,10 @@ export function createApp() {
   installDiagnostics(app);
   installMailDiagnostics(app);
   app.use('/api', (request, response) => response.status(404).json({ error: 'API endpoint not found.' }));
-  for (const [path, destination] of [['/careers.php','/careers'], ['/admin/careers.php','/admin/careers'], ['/careers','/careers'], ['/admin','/admin'], ['/admin/careers','/admin/careers']]) {
+  for (const [path, destination] of [['/careers.php','/careers'], ['/admin/careers.php','/admin/careers']]) {
     app.get(path, (request, response) => {
       const job = typeof request.query.job === 'string' && /^[0-9a-f-]{36}$/i.test(request.query.job) ? `?job=${encodeURIComponent(request.query.job)}` : '';
-      response.set('Cache-Control', 'no-store').redirect(`/#${destination}${job}`);
+      response.set('Cache-Control', 'no-cache').redirect(301, `${destination}${job}`);
     });
   }
   return app;
@@ -56,11 +58,20 @@ async function start() {
   let vite;
   if (process.argv.includes('--dev')) {
     const { createServer: createViteServer } = await import('vite');
-    vite = await createViteServer({ server: { middlewareMode: true, hmr: { server }, allowedHosts: true }, appType: 'spa' });
+    vite = await createViteServer({ server: { middlewareMode: true, hmr: { server }, allowedHosts: true }, appType: 'custom' });
+    installSeo(app, {
+      loadTemplate: async url => vite.transformIndexHtml(url, await readFile(new URL('./index.html', import.meta.url), 'utf8')),
+      renderPage: async (path, data) => (await vite.ssrLoadModule('/src/entry-server.js')).renderPage(path, data),
+      loadJobs: loadPublicJobs
+    });
     app.use(vite.middlewares);
+    app.use((request, response) => response.status(404).type('text').send('Not found.'));
   } else {
     const root = fileURLToPath(new URL('./dist/', import.meta.url));
-    app.use(express.static(root, { dotfiles: 'deny', index: 'index.html', setHeaders: (response, file) => {
+    const template = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
+    const { renderPage } = await import('./dist-ssr/entry-server.js');
+    installSeo(app, { loadTemplate: async () => template, renderPage, loadJobs: loadPublicJobs });
+    app.use(express.static(root, { dotfiles: 'deny', index: false, setHeaders: (response, file) => {
       response.set('Cache-Control', file.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
     } }));
     app.use((request, response) => response.status(404).type('text').send('Not found.'));

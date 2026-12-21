@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from '../shared/seo.mjs';
 
 const LOGO_SRC = '/gims-logo.png';
 const HR_EMAIL = 'hr@gimshealth.org';
@@ -437,8 +438,7 @@ function asJob(job = {}) {
 }
 
 function publicJobUrl(job) {
-  const origin = typeof window === 'undefined' ? '' : window.location.origin;
-  return `${origin}/careers.php?job=${encodeURIComponent(job.id)}`;
+  return `${SITE_ORIGIN}/careers?job=${encodeURIComponent(job.id)}`;
 }
 
 function posterFileName(job) {

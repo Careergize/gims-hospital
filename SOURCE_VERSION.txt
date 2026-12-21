@@ -1,0 +1,16 @@
+GIMS Hospital full-feature external hosting release
+Prepared: 21 December 2026
+Source commit: f2a693e1ed49ee79b0d12ac9b2276e7932582ac4
+Source: the latest saved GIMS Hospital application, including 19 December SEO/SSR changes.
+
+Export-only additions:
+- Copies of the eight referenced public hospital/leadership/logo image assets.
+- app.mjs Vercel Express default-export entry, vercel.json and build preparation script.
+- Placeholder-only environment template, Git/Docker exclusion rules.
+- Hosting-team handoff, source/asset/file manifests and offline release smoke test.
+- Node.js 22 engine declaration and export-only npm build/test commands.
+
+The managed application source, database, mail settings and DNS were not changed.
+No actual runtime secrets, database contents, patient records or applicant records are included.
+The previous uploaded ZIP was not supplied, so this is a new full release, not a binary patch.
+External database setup, actual host deployment and live email/form acceptance require the hosting team's work.

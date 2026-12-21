@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { departments } from '../shared/departments.mjs';
+import { pageMetadata, renderHead } from '../shared/seo.mjs';
 
 /**
  * Contact-only source-function contract checks. All records and responses are
@@ -22,9 +23,9 @@ const contactServices = Object.freeze([
 ]);
 const sourcePath = fileURLToPath(new URL('../src/main.js', import.meta.url));
 const rawSource = readFileSync(sourcePath, 'utf8');
-const startup = /window\.addEventListener\(['"]hashchange['"],\s*render\);\s*render\(\);\s*$/;
+const startup = /\/\/ Browser-only startup:[\s\S]*$/;
 assert.match(rawSource, startup, 'Adjust only the harness bootstrap matcher if source startup changes.');
-const mainSource = rawSource.replace(/^import[^\n]*\n/gm, '').replace(startup, '');
+const mainSource = rawSource.replace(/^import[^\n]*\n/gm, '').replace(/^export[^\n]*\n/gm, '').replace(startup, '');
 const initialHtml = '<main><form id="contact-form">Synthetic contact form remains here</form></main>';
 const reference = 'GIMS-CT-2026-QA000001';
 const synthetic = Object.freeze({
@@ -79,7 +80,7 @@ function harness(form = null, fetchImpl = null) {
       removeItem(key) { storageAccesses.push(['remove', key]); storage.delete(key); },
       clear() { storageAccesses.push(['clear']); storage.clear(); }
     },
-    departments, CONTACT_PRIMARY_EMAIL, CONTACT_COPY_EMAIL, contactServices,
+    departments, CONTACT_PRIMARY_EMAIL, CONTACT_COPY_EMAIL, contactServices, pageMetadata, renderHead,
     FormData: SyntheticFormData, File: SyntheticFile, Element: class {},
     Headers, AbortController, URLSearchParams, Intl, console,
     crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++uuidCalls).padStart(12, '0')}` },
