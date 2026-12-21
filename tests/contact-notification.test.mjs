@@ -11,8 +11,8 @@ import { pageMetadata, renderHead } from '../shared/seo.mjs';
  * synthetic: no browser, real mail, database, or live API access is performed.
  * Shared Contact exports are stubbed when evaluating the application source.
  */
-const CONTACT_PRIMARY_EMAIL = 'info@gimshealth.org';
-const CONTACT_COPY_EMAIL = 'admin@gimshealth.org';
+const CONTACT_PRIMARY_EMAIL = 'admin@gimshealth.org';
+const CONTACT_COPY_EMAIL = 'info@gimshealth.org';
 const contactServices = Object.freeze([
   '24/7 Walk-In & Emergency Inquiry',
   'General Consultation',
@@ -141,7 +141,7 @@ function assertSent(html, ref = reference) {
   const text = assertRecorded(html, ref);
   assert.match(text, /\b(?:provider|mail\s+service)\b.{0,80}\baccepted\b|\baccepted\b.{0,80}\b(?:provider|mail\s+service)\b/i,
     'Sent means provider acceptance, not merely a saved record.');
-  assert.match(text, /\bboth\b|\b(?:for|to)\s+info@gimshealth\.org.{0,60}(?:\b(?:cc|copy|copied)\b.{0,30}admin@gimshealth\.org|admin@gimshealth\.org.{0,30}\b(?:cc|copy|copied)\b)/i,
+  assert.match(text, /\bboth\b|\b(?:for|to)\s+admin@gimshealth\.org.{0,60}(?:\b(?:cc|copy|copied)\b.{0,30}info@gimshealth\.org|info@gimshealth\.org.{0,30}\b(?:cc|copy|copied)\b)/i,
     'A sent Contact status covers the primary and Cc recipients.');
   assert.match(text, /\binbox\b.{0,80}\b(?:not|unconfirmed|unverified|cannot)\b|\b(?:not|unconfirmed|unverified|cannot)\b.{0,80}\binbox\b/i,
     'Explicitly qualify provider acceptance as not confirmed inbox delivery.');
@@ -170,8 +170,8 @@ function assertPrivateFollowUp(html, ref = reference, data = synthetic) {
   assert.ok(mailLinks.length, 'Offer a reference-only Contact follow-up email.');
   for (const link of mailLinks) {
     const url = new URL(link);
-    assert.equal(url.pathname, CONTACT_PRIMARY_EMAIL, 'Contact follow-up To must be info@gimshealth.org.');
-    assert.equal(url.searchParams.get('cc'), CONTACT_COPY_EMAIL, 'Contact follow-up must Cc admin@gimshealth.org.');
+    assert.equal(url.pathname, CONTACT_PRIMARY_EMAIL, 'Contact follow-up To must be admin@gimshealth.org.');
+    assert.equal(url.searchParams.get('cc'), CONTACT_COPY_EMAIL, 'Contact follow-up must Cc info@gimshealth.org.');
     assert.ok(url.searchParams.get('subject')?.includes(ref), 'Follow-up subject retains the recorded reference.');
     assert.ok(url.searchParams.get('body')?.includes(ref), 'Follow-up body retains the recorded reference.');
   }

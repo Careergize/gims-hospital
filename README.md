@@ -175,7 +175,7 @@ Coordinate fresh test submissions with the owner and authorized hospital staff. 
 
 | Flow | API | Expected notification recipients |
 |---|---|---|
-| Contact | `/api/contact/enquiries` | To `info@gimshealth.org`; Cc `admin@gimshealth.org` |
+| Contact | `/api/contact/enquiries` | To `admin@gimshealth.org`; Cc `info@gimshealth.org` |
 | Doctor | `/api/enquiries` | `admin@gimshealth.org` |
 | Laboratory / Scan | `/api/diagnostics/enquiries` | `admin@gimshealth.org` |
 | Careers application | `/api/careers/applications` | `hr@gimshealth.org` |

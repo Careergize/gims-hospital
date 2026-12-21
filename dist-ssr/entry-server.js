@@ -1617,8 +1617,8 @@ const departments = [
   ["Internist", "Whole-person adult medical care for complex and ongoing conditions.", "09"],
   ["Orthopedic", "Focused care for bones, joints, muscles, and everyday movement.", "10"]
 ];
-const CONTACT_PRIMARY_EMAIL = "info@gimshealth.org";
-const CONTACT_COPY_EMAIL = "admin@gimshealth.org";
+const CONTACT_PRIMARY_EMAIL = "admin@gimshealth.org";
+const CONTACT_COPY_EMAIL = "info@gimshealth.org";
 const contactServices = Object.freeze([
   "24/7 Walk-In & Emergency Inquiry",
   "General Consultation",

@@ -11,7 +11,7 @@ process.env.GIMS_SMTP_PORT = '465';
 process.env.GIMS_SMTP_USER = 'sender@example.invalid';
 process.env.GIMS_SMTP_FROM = 'sender@example.invalid';
 process.env.GIMS_SMTP_PASSWORD = 'synthetic-only-not-a-real-credential';
-const primary = 'info@gimshealth.org', copy = 'admin@gimshealth.org';
+const primary = 'admin@gimshealth.org', copy = 'info@gimshealth.org';
 const providerSecret = 'SYNTHETIC-PROVIDER-DETAIL-MUST-NOT-LEAK';
 
 async function withSender({ type = 'contact', initial = 'pending', outcome = 'accepted', patch = {} } = {}, run) {
@@ -161,7 +161,7 @@ for (const type of ['doctor', 'labs', 'scan']) {
   test(`${type} sender still sends to admin only, retaining user reply-to and diagnostic wording`, async () => {
     await withSender({ type, patch: { email: 'test@example.invalid', service: 'Synthetic legacy service' } }, async ({ send, messages }) => {
       assert.equal(await send(), 'sent');
-      assert.equal(messages[0].to, copy);
+      assert.equal(messages[0].to, 'admin@gimshealth.org');
       assert.ok(!messages[0].cc);
       assert.equal(messages[0].replyTo, 'test@example.invalid');
       assert.match(messages[0].subject, { doctor: /Doctor enquiry/, labs: /Laboratory enquiry/, scan: /Scans enquiry/ }[type]);

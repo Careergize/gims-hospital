@@ -13,8 +13,8 @@ function rejects(patch) {
 }
 
 test('contact constants preserve the approved fixed recipients and exact six current select labels', () => {
-  assert.equal(CONTACT_PRIMARY_EMAIL, 'info@gimshealth.org');
-  assert.equal(CONTACT_COPY_EMAIL, 'admin@gimshealth.org');
+  assert.equal(CONTACT_PRIMARY_EMAIL, 'admin@gimshealth.org');
+  assert.equal(CONTACT_COPY_EMAIL, 'info@gimshealth.org');
   assert.deepEqual(contactServices, [
     '24/7 Walk-In & Emergency Inquiry', 'General Consultation', 'Diagnostics & Lab',
     'International Insurance / Billing', 'Corporate Health Services', 'Other'

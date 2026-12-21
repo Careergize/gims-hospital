@@ -10,7 +10,7 @@ import { getTransport } from '../server/mail.mjs';
 // The parent must run this only through the isolated real-DB test harness.
 // Without its explicit guard, no pool is obtained and no HTTP/SMTP work occurs.
 const isolated = process.env.MANUS_WEBDEV_TEST_ACTIVE === '1';
-const primary = 'info@gimshealth.org', copy = 'admin@gimshealth.org';
+const primary = 'admin@gimshealth.org', copy = 'info@gimshealth.org';
 const providerSecret = 'SYNTHETIC-PROVIDER-DETAIL-MUST-NOT-LEAK';
 
 test('Contact HTTP recording and notification integration in an isolated database', { skip: !isolated }, async t => {
