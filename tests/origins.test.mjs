@@ -67,7 +67,7 @@ test('staff CSRF checks are not bypassed by adding trusted GIMS origins', async 
 });
 
 test('Contact, Doctor and Labs routes pass approved origins but still reject missing form headers before mail or storage', async () => {
-  const app = createApp();
+  const app = createApp({ backend: 'mysql' });
   installErrorHandler(app);
   const server = createServer(app);
   server.listen(0, '127.0.0.1');

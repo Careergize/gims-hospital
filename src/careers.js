@@ -1,5 +1,6 @@
 import { openJobPoster } from './job-poster.js';
 import './careers.css';
+import { prepareSubmission } from './uploads.js';
 
 const HR_EMAIL = 'hr@gimshealth.org';
 const FIXED_APPLICATION_NOTE = 'CVs can also be sent to hr@gimshealth.org';
@@ -196,7 +197,8 @@ async function submitApplication(root, form, mailReady) {
   form.setAttribute('aria-busy', 'true');
   setPublicStatus(root, 'Submitting your application…');
   try {
-    const response = await api('/api/careers/applications', { method: 'POST', headers: { 'X-GIMS-Request': '1' }, body: data });
+    const prepared = await prepareSubmission(data, 'cv', message => setPublicStatus(root, message));
+    const response = await api('/api/careers/applications', { method: 'POST', headers: { 'X-GIMS-Request': '1', ...prepared.headers }, body: prepared.body });
     setPublicStatus(root, `Application received. Reference: ${response.reference || 'received'}. Email status: ${mailStatusLabel(response.emailStatus)}.`, 'success');
     form.reset();
     form.querySelector('[data-careers-submission-id]').value = '';
@@ -354,7 +356,7 @@ function applicationsMarkup(applications = []) {
 
 function adminContentMarkup(jobs, applications, mailReady, user) {
   const activeJobs = jobs.filter(isActiveJob);
-  return `<div class="careers-admin-top"><div><span class="careers-eyebrow">GIMS / Staff Careers</span><h1>Careers management</h1><p>Signed in as ${text(user?.name || user?.email || 'authorized staff')}.</p></div><div class="careers-admin-top-actions"><a class="button careers-button-outline" href="#/admin">Legacy content workspace</a><a class="button careers-button-outline" href="#/careers">Public Careers</a><button class="button careers-button-danger" type="button" data-admin-logout>Log out</button></div></div>
+  return `<div class="careers-admin-top"><div><span class="careers-eyebrow">GIMS / Staff Careers</span><h1>Careers management</h1><p>Signed in as ${text(user?.name || user?.email || 'authorized staff')}.</p></div><div class="careers-admin-top-actions"><a class="button careers-button-outline" href="#/admin">Patient enquiry dashboard</a><a class="button careers-button-outline" href="#/careers">Public Careers</a><button class="button careers-button-danger" type="button" data-admin-logout>Log out</button></div></div>
   ${mailReady ? '' : `<div class="careers-unavailable careers-unavailable--admin" role="alert"><strong>HR email service is not ready.</strong><span>New applications are disabled until the mail provider is available. Existing records remain visible.</span></div>`}
   <div class="careers-admin-stats"><div><span>Active roles</span><strong>${activeJobs.length}</strong></div><div><span>Total roles</span><strong>${jobs.length}</strong></div><div><span>Applications shown</span><strong>${applications.length}</strong></div><div><span>HR mail</span><strong>${mailReady ? 'Ready' : 'Unavailable'}</strong></div></div>
   <div class="careers-admin-grid"><section class="careers-admin-panel">${adminJobForm()}<div class="careers-admin-panel-heading"><div><span class="careers-eyebrow">Published and archived</span><h2>Job opportunities</h2></div><span class="careers-count-badge">${jobs.length}</span></div><div class="careers-admin-job-list" data-admin-job-list>${jobs.length ? jobs.map((job) => jobCard(job, 'admin')).join('') : '<div class="careers-empty-state"><strong>No jobs have been created.</strong><span>Add the first role above when HR is ready.</span></div>'}</div></section>

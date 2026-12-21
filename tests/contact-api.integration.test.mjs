@@ -21,7 +21,7 @@ test('Contact HTTP recording and notification integration in an isolated databas
     GIMS_SMTP_USER: 'sender@example.invalid', GIMS_SMTP_FROM: 'sender@example.invalid',
     GIMS_SMTP_PASSWORD: 'synthetic-only-not-a-real-credential' });
   const pool = getDb();
-  const app = createApp(); installErrorHandler(app);
+  const app = createApp({ backend: 'mysql' }); installErrorHandler(app);
   const server = createServer(app); server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
   const origin = 'https://gimshealthfinal.manus.space';

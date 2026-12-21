@@ -1053,6 +1053,53 @@ function openJobPoster(job) {
   state.ready = preparePoster(state);
   return { close: () => closePoster(state), ready: state.ready };
 }
+let backendPromise;
+async function usesChunkedUploads() {
+  backendPromise || (backendPromise = fetch("/api/backend", { credentials: "same-origin" }).then(async (response) => {
+    if (!response.ok) return false;
+    return (await response.json()).chunkedUploads === true;
+  }));
+  return backendPromise;
+}
+async function prepareSubmission(formData, kind, onProgress = () => {
+}) {
+  const key = kind === "cv" ? "cv" : "prescription";
+  const file = formData.get(key);
+  if (!(file instanceof File) || !file.size || !await usesChunkedUploads()) return { body: formData, headers: {} };
+  const maximum = kind === "cv" ? 5 * 1024 * 1024 : 8 * 1024 * 1024;
+  if (file.size > maximum) throw new Error(`The file must be ${kind === "cv" ? 5 : 8} MiB or smaller.`);
+  const request = async (path, options) => {
+    const response = await fetch(path, { credentials: "same-origin", ...options, headers: { "X-GIMS-Request": "1", ...options.headers } });
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("The upload service did not respond correctly. Please try again.");
+    }
+    if (!response.ok) throw new Error(result.error || "The private upload could not be completed.");
+    return result;
+  };
+  onProgress("Preparing private upload…");
+  const { token, chunkBytes } = await request("/api/uploads/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, filename: file.name, size: file.size })
+  });
+  if (!/^[a-f0-9]{64}$/.test(token || "") || chunkBytes !== 512 * 1024) throw new Error("Invalid upload service response.");
+  for (let index = 0, offset = 0; offset < file.size; index++, offset += chunkBytes) {
+    onProgress(`Uploading private file… ${Math.round(offset / file.size * 100)}%`);
+    const chunk = file.slice(offset, offset + chunkBytes);
+    try {
+      await request(`/api/uploads/${token}/chunks/${index}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: chunk });
+    } catch {
+      await request(`/api/uploads/${token}/chunks/${index}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: chunk });
+    }
+  }
+  const fields = Object.fromEntries([...formData.entries()].filter(([, value]) => typeof value === "string"));
+  fields.uploadToken = token;
+  onProgress("Recording your submission…");
+  return { body: JSON.stringify(fields), headers: { "Content-Type": "application/json" } };
+}
 const HR_EMAIL = "hr@gimshealth.org";
 const FIXED_APPLICATION_NOTE = "CVs can also be sent to hr@gimshealth.org";
 const SOCIAL_LINKS = {
@@ -1236,7 +1283,8 @@ async function submitApplication(root, form, mailReady) {
   form.setAttribute("aria-busy", "true");
   setPublicStatus(root, "Submitting your application…");
   try {
-    const response = await api("/api/careers/applications", { method: "POST", headers: { "X-GIMS-Request": "1" }, body: data });
+    const prepared = await prepareSubmission(data, "cv", (message) => setPublicStatus(root, message));
+    const response = await api("/api/careers/applications", { method: "POST", headers: { "X-GIMS-Request": "1", ...prepared.headers }, body: prepared.body });
     setPublicStatus(root, `Application received. Reference: ${response.reference || "received"}. Email status: ${mailStatusLabel(response.emailStatus)}.`, "success");
     form.reset();
     form.querySelector("[data-careers-submission-id]").value = "";
@@ -1407,7 +1455,7 @@ function applicationsMarkup(applications = []) {
 }
 function adminContentMarkup(jobs, applications, mailReady, user) {
   const activeJobs = jobs.filter(isActiveJob);
-  return `<div class="careers-admin-top"><div><span class="careers-eyebrow">GIMS / Staff Careers</span><h1>Careers management</h1><p>Signed in as ${text((user == null ? void 0 : user.name) || (user == null ? void 0 : user.email) || "authorized staff")}.</p></div><div class="careers-admin-top-actions"><a class="button careers-button-outline" href="#/admin">Legacy content workspace</a><a class="button careers-button-outline" href="#/careers">Public Careers</a><button class="button careers-button-danger" type="button" data-admin-logout>Log out</button></div></div>
+  return `<div class="careers-admin-top"><div><span class="careers-eyebrow">GIMS / Staff Careers</span><h1>Careers management</h1><p>Signed in as ${text((user == null ? void 0 : user.name) || (user == null ? void 0 : user.email) || "authorized staff")}.</p></div><div class="careers-admin-top-actions"><a class="button careers-button-outline" href="#/admin">Patient enquiry dashboard</a><a class="button careers-button-outline" href="#/careers">Public Careers</a><button class="button careers-button-danger" type="button" data-admin-logout>Log out</button></div></div>
   ${mailReady ? "" : `<div class="careers-unavailable careers-unavailable--admin" role="alert"><strong>HR email service is not ready.</strong><span>New applications are disabled until the mail provider is available. Existing records remain visible.</span></div>`}
   <div class="careers-admin-stats"><div><span>Active roles</span><strong>${activeJobs.length}</strong></div><div><span>Total roles</span><strong>${jobs.length}</strong></div><div><span>Applications shown</span><strong>${applications.length}</strong></div><div><span>HR mail</span><strong>${mailReady ? "Ready" : "Unavailable"}</strong></div></div>
   <div class="careers-admin-grid"><section class="careers-admin-panel">${adminJobForm()}<div class="careers-admin-panel-heading"><div><span class="careers-eyebrow">Published and archived</span><h2>Job opportunities</h2></div><span class="careers-count-badge">${jobs.length}</span></div><div class="careers-admin-job-list" data-admin-job-list>${jobs.length ? jobs.map((job) => jobCard(job, "admin")).join("") : '<div class="careers-empty-state"><strong>No jobs have been created.</strong><span>Add the first role above when HR is ready.</span></div>'}</div></section>
@@ -1627,6 +1675,80 @@ const contactServices = Object.freeze([
   "Corporate Health Services",
   "Other"
 ]);
+const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+function enquiriesDashboard() {
+  return `<main><section class="admin-shell"><div class="container"><div class="admin-top"><div><div class="eyebrow">GIMS / Staff workspace</div><h1>Patient enquiries</h1><p>Review saved Contact, Doctor, Laboratory and Scan enquiries.</p></div><div class="staff-actions"><a class="button button-outline" href="/admin/careers">Careers management</a><button class="button button-outline" id="admin-logout">Log out</button></div></div><section class="admin-panel"><div class="panel-heading"><h2>Enquiry inbox</h2><button type="button" class="button button-outline" data-enquiries-refresh>Refresh</button></div><p data-enquiries-status role="status" aria-live="polite">Loading saved enquiries…</p><div data-enquiries-list></div><div class="staff-actions"><button type="button" class="button button-outline" data-enquiries-previous disabled>Previous</button><button type="button" class="button button-outline" data-enquiries-next disabled>Next</button></div></section></div></section></main>`;
+}
+function bindEnquiriesDashboard() {
+  const root = document.querySelector("[data-enquiries-list]");
+  if (!root) return;
+  const status = document.querySelector("[data-enquiries-status]");
+  const previous = document.querySelector("[data-enquiries-previous]"), next = document.querySelector("[data-enquiries-next]");
+  let offset = 0, nextOffset = null, csrfToken = "", sequence = 0;
+  const request = async (path, options = {}) => {
+    const response = await fetch(path, { credentials: "same-origin", ...options, headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken, ...options.headers } });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "The request could not be completed.");
+    return data;
+  };
+  async function load() {
+    const current = ++sequence;
+    status.textContent = "Loading saved enquiries…";
+    try {
+      const auth = await request("/api/auth/me");
+      if (!auth.authorized) throw new Error("Your session expired. Please sign in again.");
+      csrfToken = auth.csrfToken;
+      const data = await request(`/api/admin/enquiries?offset=${offset}`);
+      if (!root.isConnected || current !== sequence) return;
+      nextOffset = data.nextOffset;
+      previous.disabled = offset === 0;
+      next.disabled = nextOffset === null;
+      root.innerHTML = data.enquiries.length ? data.enquiries.map((item) => `<article class="staff-enquiry" data-enquiry-id="${escape(item.id)}"><div class="staff-enquiry-heading"><div><span class="eyebrow">${escape(item.type)} · ${escape(item.reference)}</span><h3>${escape(item.fullName)}</h3><p>${escape(item.mobile)}${item.email ? ` · ${escape(item.email)}` : ""}</p></div><label>Status<select data-enquiry-status aria-label="Enquiry status for ${escape(item.reference)}">${["New", "Contacted", "Scheduled", "Closed"].map((value) => `<option${value === item.status ? " selected" : ""}>${value}</option>`).join("")}</select></label></div><p>${escape(item.service)}${item.preferredDate ? ` · ${escape(item.preferredDate)} · ${escape(item.timeSlot)}` : ""}</p><details><summary>View private enquiry details</summary><dl>${[["Date of birth", item.dob], ["WhatsApp", item.whatsapp], ["Referral source", item.referralSource], ["Referrer", item.referrerName], ["Organisation", item.referrerOrganization], ["Message", item.details], ["Recorded", item.createdAt]].filter(([, value]) => value).map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(value)}</dd>`).join("")}</dl></details><div class="staff-actions"><span>Email status: ${escape(item.emailStatus)}</span>${item.documentFilename ? `<a class="button button-outline" href="/api/admin/enquiries/${encodeURIComponent(item.id)}/document" target="_blank" rel="noreferrer">Download ${escape(item.documentFilename)}</a>` : ""}${item.emailStatus !== "sent" ? `<button type="button" class="button button-outline" data-retry-enquiry data-uncertain="${["sending", "uncertain"].includes(item.emailStatus)}">Review / retry notification</button>` : ""}</div></article>`).join("") : "<p>No saved enquiries found.</p>";
+      status.textContent = `${data.total} saved enquiries. Showing ${data.enquiries.length ? offset + 1 : 0}–${offset + data.enquiries.length}.`;
+    } catch (error) {
+      if (root.isConnected && current === sequence) status.textContent = error.message;
+    }
+  }
+  root.addEventListener("change", async (event) => {
+    if (!event.target.matches("[data-enquiry-status]")) return;
+    const control = event.target, id = control.closest("[data-enquiry-id]").dataset.enquiryId;
+    control.disabled = true;
+    try {
+      await request(`/api/admin/enquiries/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status: control.value }) });
+      status.textContent = "Enquiry status saved.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      control.disabled = false;
+    }
+  });
+  root.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-retry-enquiry]");
+    if (!button) return;
+    const uncertain = button.dataset.uncertain === "true";
+    if (uncertain && !window.confirm("Check the intended mailboxes first. Confirm the earlier notification was NOT received before retrying; it may already have been delivered.")) return;
+    button.disabled = true;
+    try {
+      await request(`/api/admin/enquiries/${encodeURIComponent(button.closest("[data-enquiry-id]").dataset.enquiryId)}/retry-email`, { method: "POST", body: JSON.stringify({ confirmUncertain: uncertain }) });
+      await load();
+    } catch (error) {
+      status.textContent = error.message;
+      button.disabled = false;
+    }
+  });
+  previous.addEventListener("click", () => {
+    offset = Math.max(0, offset - 50);
+    load();
+  });
+  next.addEventListener("click", () => {
+    if (nextOffset !== null) {
+      offset = nextOffset;
+      load();
+    }
+  });
+  document.querySelector("[data-enquiries-refresh]").addEventListener("click", load);
+  load();
+}
 const BRAND = {
   phone: "+231 880 148 888",
   whatsapp: "+231 770 333 111",
@@ -1999,9 +2121,7 @@ function confirmation(ref, data, notification = {}) {
 let legacyAdminAuthorized = false;
 let renderSequence = 0;
 function admin() {
-  const enquiries = JSON.parse(localStorage.getItem("gimsEnquiries") || "[]");
-  if (!legacyAdminAuthorized) return adminLoginPage();
-  return `<main><section class="admin-shell"><div class="container"><div class="admin-top"><div><div class="eyebrow">GIMS / Staff workspace</div><h1>Good morning, GIMS team.</h1><p>Follow up on patient enquiries and manage careers applications from one place.</p></div><button class="button button-outline" id="admin-logout">Log out</button></div><div class="admin-careers-entry"><a class="button" href="#/admin/careers">Careers Management & Applications ↗</a><p>The list below contains legacy browser-local records only. New Doctor, Labs and Scan enquiries are stored on the server and notified by email; they are not shown in this legacy list.</p></div><div class="admin-stats"><div><span>Doctor enquiries</span><strong>${enquiries.filter((x) => x.type === "doctor").length}</strong><small>Awaiting follow-up</small></div><div><span>Labs enquiries</span><strong>${enquiries.filter((x) => x.type === "labs").length}</strong><small>Hospital visit requests</small></div><div><span>Scan enquiries</span><strong>${enquiries.filter((x) => x.type === "scan").length}</strong><small>Imaging requests</small></div></div><section class="admin-panel admin-enquiries-panel"><div class="panel-heading"><div><div class="eyebrow">Enquiries</div><h2>Keep patients moving.</h2></div><span class="count-badge">${enquiries.length} total</span></div><div class="enquiry-list">${enquiries.length ? enquiries.map((x, i) => `<div class="enquiry-row"><div><span class="enquiry-type">${x.type} · ${x.ref}</span><strong>${x.name}</strong><span>${x.service} · ${x.preferredDate}</span></div><select data-enquiry-index="${i}" class="status-select"><option ${x.status === "New" ? "selected" : ""}>New</option><option ${x.status === "Contacted" ? "selected" : ""}>Contacted</option><option ${x.status === "Scheduled" ? "selected" : ""}>Scheduled</option></select><a class="row-action" href="https://wa.me/${(x.whatsapp || "").replace(/\D/g, "")}" target="_blank" rel="noreferrer">Reply ↗</a></div>`).join("") : `<div class="empty-state"><span class="media-mark">${icon("check")}</span><strong>No enquiries yet</strong><p>Only older enquiries saved in this browser appear here. New enquiries are securely recorded on the server and notified to admin@gimshealth.org.</p></div>`}</div></section></div></section></main>`;
+  return legacyAdminAuthorized ? enquiriesDashboard() : adminLoginPage();
 }
 function cleanPageLinks(html) {
   return html.replace(/href="#(\/[^"]*)"/g, 'href="$1"');
@@ -2048,6 +2168,7 @@ async function render() {
   if (path === "/admin/careers") bindAdminCareersPage();
   if (path === "/admin" && !legacyAdminAuthorized) bindAdminLoginPage();
   if (path === "/admin" && legacyAdminAuthorized) {
+    bindEnquiriesDashboard();
     (_a = document.querySelector("#admin-logout")) == null ? void 0 : _a.addEventListener("click", async () => {
       try {
         const auth = await (await fetch("/api/auth/me", { credentials: "same-origin" })).json();
@@ -2129,7 +2250,7 @@ function bindEvents() {
   referralSource == null ? void 0 : referralSource.addEventListener("change", updateReferralFields);
   updateReferralFields();
   if (form) form.addEventListener("submit", async (event) => {
-    var _a2;
+    var _a2, _b;
     event.preventDefault();
     const type = form.dataset.type;
     const status = form.querySelector(".form-status");
@@ -2146,7 +2267,10 @@ function bindEvents() {
     status.textContent = "Sending securely to the GIMS patient desk…";
     try {
       const endpoint = type === "doctor" ? "/api/enquiries" : "/api/diagnostics/enquiries";
-      const response = await fetch(endpoint, { method: "POST", headers: { "X-GIMS-Request": "1" }, body: payload, credentials: "same-origin" });
+      const prepared = ((_b = payload.get("prescription")) == null ? void 0 : _b.size) ? await prepareSubmission(payload, "prescription", (message) => {
+        status.textContent = message;
+      }) : { body: payload, headers: {} };
+      const response = await fetch(endpoint, { method: "POST", headers: { "X-GIMS-Request": "1", ...prepared.headers }, body: prepared.body, credentials: "same-origin" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "The enquiry could not be sent.");
       document.querySelector("#app").innerHTML = cleanPageLinks(`${header()}${confirmation(result.reference, { ...data, type }, { emailStatus: result.emailStatus })}${footer()}`);

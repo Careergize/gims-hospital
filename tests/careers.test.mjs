@@ -97,7 +97,7 @@ test('private admin routes reject unauthenticated and forged sessions; aliases w
     if (sql.includes('FROM gims_admin_sessions') || sql.includes('FROM gims_career_jobs')) return [[]];
     throw new Error('Unexpected test-only route SQL');
   });
-  const app=createApp(); installErrorHandler(app); const server=createServer(app);server.listen(0,'127.0.0.1');await once(server,'listening');
+  const app=createApp({ backend: 'mysql' }); installErrorHandler(app); const server=createServer(app);server.listen(0,'127.0.0.1');await once(server,'listening');
   const base=`http://127.0.0.1:${server.address().port}`;
   try {
     for(const path of ['/api/admin/jobs','/api/admin/applications',`/api/admin/applications/${randomUUID()}/cv`]) {

@@ -1,3 +1,4 @@
+import './staff-enquiries.css';
 import './styles.css';
 import './home.css';
 import './home-photo.css';
@@ -10,6 +11,8 @@ import { approvedInsuranceProviders } from '../shared/insurance.mjs';
 import { careersPage, adminCareersPage, adminLoginPage, bindCareersPage, bindAdminCareersPage, bindAdminLoginPage } from './careers.js';
 import { departments } from '../shared/departments.mjs';
 import { CONTACT_PRIMARY_EMAIL, CONTACT_COPY_EMAIL, contactServices } from '../shared/contact.mjs';
+import { prepareSubmission } from './uploads.js';
+import { enquiriesDashboard, bindEnquiriesDashboard } from './staff-enquiries.js';
 
 const BRAND = {
   phone: '+231 880 148 888',
@@ -396,9 +399,7 @@ let legacyAdminAuthorized = false;
 let renderSequence = 0;
 
 function admin() {
-  const enquiries = JSON.parse(localStorage.getItem('gimsEnquiries') || '[]');
-  if (!legacyAdminAuthorized) return adminLoginPage();
-  return `<main><section class="admin-shell"><div class="container"><div class="admin-top"><div><div class="eyebrow">GIMS / Staff workspace</div><h1>Good morning, GIMS team.</h1><p>Follow up on patient enquiries and manage careers applications from one place.</p></div><button class="button button-outline" id="admin-logout">Log out</button></div><div class="admin-careers-entry"><a class="button" href="#/admin/careers">Careers Management & Applications ↗</a><p>The list below contains legacy browser-local records only. New Doctor, Labs and Scan enquiries are stored on the server and notified by email; they are not shown in this legacy list.</p></div><div class="admin-stats"><div><span>Doctor enquiries</span><strong>${enquiries.filter((x) => x.type === 'doctor').length}</strong><small>Awaiting follow-up</small></div><div><span>Labs enquiries</span><strong>${enquiries.filter((x) => x.type === 'labs').length}</strong><small>Hospital visit requests</small></div><div><span>Scan enquiries</span><strong>${enquiries.filter((x) => x.type === 'scan').length}</strong><small>Imaging requests</small></div></div><section class="admin-panel admin-enquiries-panel"><div class="panel-heading"><div><div class="eyebrow">Enquiries</div><h2>Keep patients moving.</h2></div><span class="count-badge">${enquiries.length} total</span></div><div class="enquiry-list">${enquiries.length ? enquiries.map((x, i) => `<div class="enquiry-row"><div><span class="enquiry-type">${x.type} · ${x.ref}</span><strong>${x.name}</strong><span>${x.service} · ${x.preferredDate}</span></div><select data-enquiry-index="${i}" class="status-select"><option ${x.status === 'New' ? 'selected' : ''}>New</option><option ${x.status === 'Contacted' ? 'selected' : ''}>Contacted</option><option ${x.status === 'Scheduled' ? 'selected' : ''}>Scheduled</option></select><a class="row-action" href="https://wa.me/${(x.whatsapp || '').replace(/\D/g, '')}" target="_blank" rel="noreferrer">Reply ↗</a></div>`).join('') : `<div class="empty-state"><span class="media-mark">${icon('check')}</span><strong>No enquiries yet</strong><p>Only older enquiries saved in this browser appear here. New enquiries are securely recorded on the server and notified to admin@gimshealth.org.</p></div>`}</div></section></div></section></main>`;
+  return legacyAdminAuthorized ? enquiriesDashboard() : adminLoginPage();
 }
 
 function cleanPageLinks(html) {
@@ -447,6 +448,7 @@ async function render() {
   if (path === '/admin/careers') bindAdminCareersPage();
   if (path === '/admin' && !legacyAdminAuthorized) bindAdminLoginPage();
   if (path === '/admin' && legacyAdminAuthorized) {
+    bindEnquiriesDashboard();
     document.querySelector('#admin-logout')?.addEventListener('click', async () => {
       try {
         const auth = await (await fetch('/api/auth/me', { credentials: 'same-origin' })).json();
@@ -523,7 +525,8 @@ function bindEvents() {
     submit.disabled = true; status.className = 'form-status'; status.textContent = 'Sending securely to the GIMS patient desk…';
     try {
       const endpoint = type === 'doctor' ? '/api/enquiries' : '/api/diagnostics/enquiries';
-      const response = await fetch(endpoint, { method: 'POST', headers: { 'X-GIMS-Request': '1' }, body: payload, credentials: 'same-origin' });
+      const prepared = payload.get('prescription')?.size ? await prepareSubmission(payload, 'prescription', message => { status.textContent = message; }) : { body: payload, headers: {} };
+      const response = await fetch(endpoint, { method: 'POST', headers: { 'X-GIMS-Request': '1', ...prepared.headers }, body: prepared.body, credentials: 'same-origin' });
       const result = await response.json(); if (!response.ok) throw new Error(result.error || 'The enquiry could not be sent.');
       document.querySelector('#app').innerHTML = cleanPageLinks(`${header()}${confirmation(result.reference, { ...data, type }, { emailStatus: result.emailStatus })}${footer()}`); updatePageMetadata(getPath(), { confirmation: true }); window.scrollTo(0, 0);
     } catch (error) { status.className = 'form-status error'; status.textContent = error.message || 'The enquiry could not be sent. Please try again.'; submit.disabled = false; }

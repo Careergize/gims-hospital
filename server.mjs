@@ -3,7 +3,9 @@ import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installAuth } from './server/auth.mjs';
-import { installCareers, loadPublicJobs } from './server/careers-api.mjs';
+import { installCareers, loadPublicJobs as loadMysqlPublicJobs } from './server/careers-api.mjs';
+import { installGoogleBackend, loadGooglePublicJobs } from './server/google-backend.mjs';
+import { callAppsScript } from './server/apps-script-client.mjs';
 import { readFile } from 'node:fs/promises';
 import { installSeo } from './server/seo.mjs';
 import { installDiagnostics } from './server/diagnostics-api.mjs';
@@ -11,7 +13,13 @@ import { installMailDiagnostics } from './server/mail-diagnostics.mjs';
 import { databaseReady, closeDb } from './server/db.mjs';
 import { PublicError } from './server/validation.mjs';
 
-export function createApp() {
+export const backendName = () => process.env.GIMS_BACKEND || 'apps-script';
+export async function loadPublicJobs() {
+  return backendName() === 'mysql' ? loadMysqlPublicJobs() : loadGooglePublicJobs();
+}
+
+export function createApp({ backend = backendName(), googleOptions } = {}) {
+  if (!['mysql', 'apps-script'].includes(backend)) throw new Error('Unsupported GIMS_BACKEND.');
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -23,13 +31,18 @@ export function createApp() {
   });
   app.use(express.json({ limit: '32kb' }));
   app.get('/health', async (request, response) => {
-    const ready = await databaseReady();
-    response.set('Cache-Control', 'no-store').status(ready ? 200 : 503).type('text').send(ready ? 'ok' : 'Careers database initialization required.');
+    let ready = false;
+    try { ready = backend === 'mysql' ? await databaseReady() : Boolean((await (googleOptions?.call || callAppsScript)('health'))?.ready); } catch { /* expose readiness only */ }
+    response.set('Cache-Control', 'no-store').status(ready ? 200 : 503).type('text').send(ready ? 'ok' : backend === 'mysql' ? 'Careers database initialization required.' : 'Google backend setup or availability needs attention.');
   });
-  installAuth(app);
-  installCareers(app);
-  installDiagnostics(app);
-  installMailDiagnostics(app);
+  if (backend === 'apps-script') installGoogleBackend(app, googleOptions);
+  else {
+    installAuth(app);
+    installCareers(app);
+    installDiagnostics(app);
+    installMailDiagnostics(app);
+  }
+  app.get('/api/backend', (request, response) => response.json({ backend, chunkedUploads: backend === 'apps-script' }));
   app.use('/api', (request, response) => response.status(404).json({ error: 'API endpoint not found.' }));
   for (const [path, destination] of [['/careers.php','/careers'], ['/admin/careers.php','/admin/careers']]) {
     app.get(path, (request, response) => {

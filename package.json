@@ -14,7 +14,8 @@
     "check:database": "node --env-file-if-exists=.env scripts/check-database.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:careers": "node --test tests/careers.test.mjs",
-    "test:seo": "node --test tests/seo.test.mjs tests/seo-rendering.test.mjs tests/seo-aliases.test.mjs tests/about-people.test.mjs tests/home-photo.test.mjs tests/insurance.test.mjs tests/notification.test.mjs tests/contact-notification.test.mjs"
+    "test:seo": "node --test tests/seo.test.mjs tests/seo-rendering.test.mjs tests/seo-aliases.test.mjs tests/about-people.test.mjs tests/home-photo.test.mjs tests/insurance.test.mjs tests/notification.test.mjs tests/contact-notification.test.mjs",
+    "check:backend": "node --env-file-if-exists=.env scripts/check-backend.mjs"
   },
   "devDependencies": {
     "vite": "5.4.14"

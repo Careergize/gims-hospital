@@ -1,44 +1,15 @@
 services:
-  db:
-    image: mysql:8.4
-    restart: unless-stopped
-    environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-gims_hospital}
-      MYSQL_USER: ${MYSQL_USER:-gims_app}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
-      TZ: UTC
-    command: ["--default-time-zone=+00:00", "--max-allowed-packet=67108864"]
-    volumes:
-      - gims_database:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 30s
   app:
     build: .
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
       NODE_ENV: production
       PORT: "3000"
-      TZ: UTC
-      DATABASE_URL: mysql://${MYSQL_USER:-gims_app}:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}@db:3306/${MYSQL_DATABASE:-gims_hospital}
-      DATABASE_SSL: "false"
-      GIMS_ADMIN_EMAIL: ${GIMS_ADMIN_EMAIL:?Set GIMS_ADMIN_EMAIL in .env}
-      GIMS_ADMIN_PASSWORD: ${GIMS_ADMIN_PASSWORD:?Set GIMS_ADMIN_PASSWORD in .env}
-      GIMS_RATE_LIMIT_SECRET: ${GIMS_RATE_LIMIT_SECRET:?Set GIMS_RATE_LIMIT_SECRET in .env}
-      GIMS_SMTP_HOST: ${GIMS_SMTP_HOST:?Set GIMS_SMTP_HOST in .env}
-      GIMS_SMTP_PORT: ${GIMS_SMTP_PORT:?Set GIMS_SMTP_PORT in .env}
-      GIMS_SMTP_USER: ${GIMS_SMTP_USER:?Set GIMS_SMTP_USER in .env}
-      GIMS_SMTP_PASSWORD: ${GIMS_SMTP_PASSWORD:?Set GIMS_SMTP_PASSWORD in .env}
-      GIMS_SMTP_FROM: ${GIMS_SMTP_FROM:?Set GIMS_SMTP_FROM in .env}
-    command: ["sh", "-c", "npm run migrate && exec npm start"]
+      GIMS_BACKEND: apps-script
+      GIMS_APPS_SCRIPT_URL: ${GIMS_APPS_SCRIPT_URL:?Set GIMS_APPS_SCRIPT_URL}
+      GIMS_APPS_SCRIPT_TOKEN: ${GIMS_APPS_SCRIPT_TOKEN:?Set GIMS_APPS_SCRIPT_TOKEN}
+      GIMS_ADMIN_EMAIL: ${GIMS_ADMIN_EMAIL:?Set GIMS_ADMIN_EMAIL}
+      GIMS_ADMIN_PASSWORD: ${GIMS_ADMIN_PASSWORD:?Set GIMS_ADMIN_PASSWORD}
+      GIMS_RATE_LIMIT_SECRET: ${GIMS_RATE_LIMIT_SECRET:?Set GIMS_RATE_LIMIT_SECRET}
     ports:
       - "127.0.0.1:3000:3000"
-volumes:
-  gims_database:

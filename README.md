@@ -1,3 +1,10 @@
+# GIMS Hospital - Google backend migration
+
+The default backend is now **Google Apps Script + private Sheets/Drive**, replacing MySQL/SMTP for enquiries, Careers, private uploads and staff sessions. Read [the current setup/deployment instructions](apps-script/README.md) first. The website remains on Vercel with the Express configuration.
+
+Google authorization, web-app deployment and protected Vercel environment settings are required before the new backend can accept live submissions. The original database is retained; no records are automatically migrated or deleted. The older hosting handoff below is historical and applies only to the explicit MySQL rollback mode.
+
+---
 > Workspace integration: `gims-hospita_finalupdate` has been merged into this existing project. Existing `.env`, local MySQL data, Docker Compose settings, verified database TLS support, `GIMS_RATE_LIMIT_SECRET`, and exact Vercel deployment origins are preserved. Node commands for development, startup, migration and database checking load the protected local `.env` when present. The original hosting handoff below describes the supplied release; its historical validation is not a new production verification.
 >
 > Run `npm run build:vercel` for the supplied Vercel Express configuration, or `npm run build` for standard Node/Docker. The old `api/index.mjs` entry has been replaced by `app.mjs`. Run `npm test` and `npm run test:release` after building. Database integration tests require a separately configured isolated test database. No production deployment or migration is performed by this merge.

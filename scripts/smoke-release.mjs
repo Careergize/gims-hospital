@@ -7,7 +7,7 @@ import { PUBLIC_PAGES } from '../shared/seo.mjs';
 
 // This is deliberately offline: no real database or SMTP configuration is used.
 for (const name of Object.keys(process.env)) {
-  if (name === 'DATABASE_URL' || name.startsWith('GIMS_SMTP_') || name.startsWith('GIMS_ADMIN_') || name === 'MANUS_WEBDEV_TEST_ACTIVE') delete process.env[name];
+  if (name === 'DATABASE_URL' || name.startsWith('GIMS_APPS_SCRIPT_') || name === 'GIMS_BACKEND' || name.startsWith('GIMS_SMTP_') || name.startsWith('GIMS_ADMIN_') || name === 'MANUS_WEBDEV_TEST_ACTIVE') delete process.env[name];
 }
 let checks = 0;
 const verify = (condition, message) => { assert.ok(condition, message); checks++; };
@@ -44,9 +44,9 @@ async function checkRoutes(base, label) {
   verify(staff.status === 200 && staff.headers.get('cache-control') === 'private, no-store' && staff.headers.get('x-robots-tag')?.includes('noindex'), `${label}: staff privacy`);
   verify(!staffHtml.includes('<!--app-html-->'), `${label}: staff safe shell`);
   const health = await fetch(base + '/health');
-  verify(health.status === 503 && (await health.text()).includes('Careers database initialization required'), `${label}: missing database fails clearly`);
+  verify(health.status === 503 && (await health.text()).includes('Google backend setup or availability needs attention'), `${label}: missing database fails clearly`);
   const jobs = await fetch(base + '/api/careers/jobs');
-  verify(jobs.status === 500 && jobs.headers.get('content-type')?.includes('application/json'), `${label}: missing database API JSON error`);
+  verify(jobs.status === 503 && jobs.headers.get('content-type')?.includes('application/json'), `${label}: missing database API JSON error`);
   const old = await fetch(base + '/careers.php', { redirect: 'manual' });
   verify(old.status === 301 && old.headers.get('location') === '/careers', `${label}: legacy redirect`);
   for (const path of ['/api/enquiries', '/api/diagnostics/enquiries', '/api/contact/enquiries', '/api/careers/applications']) {

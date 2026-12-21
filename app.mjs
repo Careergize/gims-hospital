@@ -2,9 +2,8 @@
 import express from 'express';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { createApp, installErrorHandler } from './server.mjs';
+import { createApp, installErrorHandler, loadPublicJobs } from './server.mjs';
 import { installSeo } from './server/seo.mjs';
-import { loadPublicJobs } from './server/careers-api.mjs';
 import { renderPage } from './dist-ssr/entry-server.js';
 
 const app = createApp();

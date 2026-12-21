@@ -26,7 +26,7 @@ async function withServer(run) {
     assert.ok(sql.includes('SELECT i.id, i.email, s.csrf_token'), 'Only staff-session resolution may access the database');
     return [[{ id: 'isolated-admin', email: 'admin@example.invalid', csrf_token: csrf }]];
   });
-  const app = createApp();
+  const app = createApp({ backend: 'mysql' });
   installErrorHandler(app);
   const server = createServer(app);
   server.listen(0, '127.0.0.1');

@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { createApp, installErrorHandler } from '../server.mjs';
 
 test('legacy PHP page links permanently redirect to clean pages without reading records', async () => {
-  const app = createApp();
+  const app = createApp({ backend: 'mysql' });
   installErrorHandler(app);
   const server = createServer(app);
   server.listen(0, '127.0.0.1');

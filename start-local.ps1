@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $env:PATH = "$PSScriptRoot\.local\node-v22.24.0-win-x64;$env:PATH"
+$useMysql = (Get-Content -LiteralPath .env -ErrorAction SilentlyContinue) -match '^GIMS_BACKEND=mysql\s*$'
+if ($useMysql) {
 $mysqlRoot = "$PSScriptRoot\.local\mysql-8.4.0-winx64"
 $dbRunning = Get-NetTCPConnection -LocalPort 3307 -State Listen -ErrorAction SilentlyContinue
 if (-not $dbRunning) {
@@ -12,6 +14,7 @@ if (-not $dbRunning) {
         Start-Sleep -Seconds 1
     }
     if (-not $ready) { throw 'Local MySQL did not start. Check .local/mysql-data/*.err.' }
+}
 }
 if (Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue) {
     Write-Host 'The site is already running at http://localhost:3000'

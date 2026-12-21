@@ -12,7 +12,7 @@ const isolated = process.env.MANUS_WEBDEV_TEST_ACTIVE === '1';
 
 test('Doctor HTTP recording and mail integration in an isolated database', { skip: !isolated }, async t => {
   const pool = getDb();
-  const app = createApp(); installErrorHandler(app);
+  const app = createApp({ backend: 'mysql' }); installErrorHandler(app);
   const server = createServer(app); server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
   const origin = 'https://gimshealthfinal.manus.space';
